@@ -1,55 +1,30 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Destination Explorer</title>
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Destination Search</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
 </head>
 <body>
-  <header>
-    <h1>Destination Explorer</h1>
-  </header>
-  <main>
-    <section id="search">
-      <h2>Search Destinations</h2>
-      <form id="searchForm">
-        <label for="searchQuery">Search:</label>
-        <input type="text" id="searchQuery" name="searchQuery" required>
-        <label for="searchFilter">Filter By:</label>
-        <select id="searchFilter" name="searchFilter">
-          <option value="name">Name</option>
-          <option value="region">Region</option>
-          <option value="country">Country</option>
-        </select>
-        <button type="submit">Search</button>
-      </form>
-    </section>
-
-    <section id="mapSection">
-      <h2>Interactive Map</h2>
-      <div id="map"></div>
-    </section>
-
-    <section id="results">
-      <h2>Search Results</h2>
-      <div id="paginationControls">
-        <label for="resultsPerPage">Results Per Page:</label>
-        <select id="resultsPerPage">
-          <option value="5">5</option>
-          <option value="10">10</option>
-          <option value="20">20</option>
-          <option value="50">50</option>
-        </select>
-        <button id="prevPage">Previous</button>
-        <button id="nextPage">Next</button>
-      </div>
-      <div id="resultsContainer"></div>
-    </section>
-  </main>
-  <script src="lab3.js"></script>
+    <div class="container">
+        <header>
+            <h1>Search Destinations</h1>
+        </header>
+        <main>
+            <div class="search-section">
+                <input type="text" id="searchBar" placeholder="Search by name, region, or country">
+                <button id="searchButton">Search</button>
+            </div>
+            <div class="results-section">
+                <h2>Search Results</h2>
+                <ul id="results"></ul>
+            </div>
+            <div id="map"></div>
+        </main>
+    </div>
+    <script src="lab3.js"></script>
 </body>
 </html>

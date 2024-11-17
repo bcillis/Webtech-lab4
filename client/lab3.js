@@ -1,105 +1,73 @@
-
-const host = `http://${location.host.split(':')[0]}:3000`;
-document.addEventListener("DOMContentLoaded", () => {
-    const map = L.map('map').setView([48.8566, 2.3522], 6); // Set default location and zoom level
-  
-    // Add OpenStreetMap tiles
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+document.addEventListener("DOMContentLoaded", function() {
+  // Initialize map with OpenStreetMap
+  const map = L.map("map").setView([48.8566, 2.3522], 13); // Default to Paris, France
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
-      attribution: '© OpenStreetMap contributors'
-    }).addTo(map);
-  
-    const searchForm = document.getElementById("searchForm");
-    const resultsContainer = document.getElementById("resultsContainer");
-    const resultsPerPage = document.getElementById("resultsPerPage");
-    const prevPageButton = document.getElementById("prevPage");
-    const nextPageButton = document.getElementById("nextPage");
-  
-    let currentPage = 1;
-    let totalResults = 0;
-    let currentResults = [];
-  
-    async function searchDestinations() {
-        const searchBox = document.getElementById('searchBox');
-        const query = searchBox.value.trim(); // Get search query
-        const resultsPerPage = parseInt(document.getElementById('resultsPerPage').value) || 10;
-    
-        if (!query) {
-            alert("Please enter a search term.");
-            return;
-        }
-    
-        try {
-            const response = await fetch(`${host}/search?query=${encodeURIComponent(query)}&n=${resultsPerPage}`);
-            if (!response.ok) {
-                throw new Error(`Error fetching search results: ${response.statusText}`);
-            }
-    
-            const results = await response.json();
-            const resultsContainer = document.getElementById('resultsContainer');
-            resultsContainer.innerHTML = ''; // Clear previous results
-    
-            if (results.length === 0) {
-                resultsContainer.innerHTML = '<p>No destinations found.</p>';
-                return;
-            }
-    
-            results.forEach(destination => {
-                const resultDiv = document.createElement('div');
-                resultDiv.className = 'search-result';
-                resultDiv.innerHTML = `
-                    <h3>${sanitizeHTML(destination)}</h3>
-                    <button onclick="loadDestinationDetails('${sanitizeHTML(destination)}')">View Details</button>
-                `;
-                resultsContainer.appendChild(resultDiv);
-            });
-        } catch (error) {
-            console.error("Error during search:", error);
-            alert("An error occurred while searching. Please try again.");
-        }
-    }
+      attribution: '© OpenStreetMap',
+  }).addTo(map);
 
-    function loadDestinationDetails(destination) {
-        // This function will load the destination details when the user clicks "View Details".
-        alert(`Loading details for ${destination}`);
-    }
-    
-  
-    searchForm.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const query = document.getElementById("searchQuery").value;
-      const filter = document.getElementById("searchFilter").value;
-      const limit = resultsPerPage.value;
-      currentPage = 1;
-  
-      const data = await fetchSearchResults(query, filter, currentPage, limit);
-      totalResults = data.total;
-      currentResults = data.results;
-      displayResults(currentResults);
-    });
-  
-    nextPageButton.addEventListener("click", async () => {
-      currentPage++;
-      const query = document.getElementById("searchQuery").value;
-      const filter = document.getElementById("searchFilter").value;
-      const limit = resultsPerPage.value;
-  
-      const data = await fetchSearchResults(query, filter, currentPage, limit);
-      currentResults = data.results;
-      displayResults(currentResults);
-    });
-  
-    prevPageButton.addEventListener("click", async () => {
-      if (currentPage > 1) {
-        currentPage--;
-        const query = document.getElementById("searchQuery").value;
-        const filter = document.getElementById("searchFilter").value;
-        const limit = resultsPerPage.value;
-  
-        const data = await fetchSearchResults(query, filter, currentPage, limit);
-        currentResults = data.results;
-        displayResults(currentResults);
+  // Get references to DOM elements
+  const searchBar = document.getElementById("searchBar");
+  const searchButton = document.getElementById("searchButton");
+  const resultsList = document.getElementById("results");
+
+  console.log('searchBar:', searchBar);
+  console.log('searchButton:', searchButton);
+  console.log('resultsList:', resultsList);
+
+  // Check if any elements are missing
+  if (!searchBar || !searchButton || !resultsList) {
+      console.error("One or more elements are missing in the DOM!");
+      return;
+  }
+
+  // Add search functionality
+  searchButton.addEventListener("click", async () => {
+      const query = searchBar.value.trim();
+      if (!query) return;
+
+      resultsList.innerHTML = ""; // Clear previous results
+
+      try {
+          const response = await fetch(`http://localhost:3000/search?query=${encodeURIComponent(query)}&n=10`);
+          const destinations = await response.json();
+
+          if (!Array.isArray(destinations) || destinations.length === 0) {
+              resultsList.innerHTML = "<li>No results found</li>";
+              return;
+          }
+
+          // Clear map markers
+          map.eachLayer((layer) => {
+              if (layer instanceof L.Marker) map.removeLayer(layer);
+          });
+
+          // Display search results and map markers
+          for (const { id, name } of destinations) {
+              const destinationResponse = await fetch(`http://localhost:3000/destination/${id}`);
+              const destination = await destinationResponse.json();
+
+              const listItem = document.createElement("li");
+              listItem.innerHTML = `
+                  <strong>${destination.Destination}</strong><br>
+                  Region: ${destination.Region || "N/A"}<br>
+                  Country: ${destination.Country || "N/A"}<br>
+                  Latitude: ${destination.Latitude || "N/A"}, Longitude: ${destination.Longitude || "N/A"}<br>
+                  Description: ${destination.Description || "N/A"}
+              `;
+              resultsList.appendChild(listItem);
+
+              // Add marker to map
+              if (destination.Latitude && destination.Longitude) {
+                  L.marker([destination.Latitude, destination.Longitude])
+                      .addTo(map)
+                      .bindPopup(`<b>${destination.Destination}</b><br>${destination.Region}, ${destination.Country}`)
+                      .openPopup();
+              }
+          }
+      } catch (error) {
+          console.error("Error fetching search results:", error);
+          resultsList.innerHTML = "<li>Error fetching results</li>";
       }
-    });
   });
-  
+});

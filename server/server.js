@@ -9,7 +9,6 @@ const rateLimit = require('express-rate-limit');
 const bodyParser = require('body-parser');
 app.use(express.json());
 
-
 app.use(bodyParser.json({ limit: '1mb' })); // Limit body size
 
  const limiter = rateLimit({
@@ -181,14 +180,16 @@ app.get('/search', (req, res) => { //                         query = destinatio
     // Search for matching destinations
     const matches = destinationsData
         .filter((destination) => includesText(destination, query))
-        .map(destination => destination.Destination)
-        .slice(0, n);
+        .slice(0, limit || destinationsData.length);
 
 
+     // Return IDs and names for matched destinations
+     const results = matches.map((destination) => ({
+        id: destination.id,
+        name: destination.Destination,
+    }));
 
-    res.json(matches);
-    
-        //res.json(limit ? matches.slice(0, limit) : matches);
+    res.json(results);
 });
 
 app.post('/list', (req, res) => { //                                                                                           app.post to create a new list of destinations
