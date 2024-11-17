@@ -162,35 +162,25 @@ function includesText(destination, query) {
         || destination["Country"].toLowerCase().includes(query.toLowerCase())
   }
 
-app.get('/search', (req, res) => { //                         query = destination/country name      n = how many         app.get to get matching destination IDs based on a field, query, and optional limit (my search functionality)
-    const { query, n } = req.query;
-    console.log('req.query:', req.query);
-
-    // Validate field and query
-    if (!query || /[<>$%]/.test(query)) {
-        return res.status(400).json({ error: 'Please provide valid field and query parameters.' });
-    }
-
-    // Validate 'n' (optional limit)
-    const limit = n ? parseInt(n, 10) : undefined;
-    if (n && (isNaN(limit) || limit <= 0 || limit > 100)) {
-        return res.status(400).json({ error: 'Limit must be a positive number no greater than 100.' });
-    }
+  app.get('/search', (req, res) => {
+    const { query, n, offset } = req.query;
+    const limit = n ? parseInt(n, 10) : 10;
+    const skip = offset ? parseInt(offset, 10) : 0;
 
     // Search for matching destinations
     const matches = destinationsData
         .filter((destination) => includesText(destination, query))
-        .slice(0, limit || destinationsData.length);
+        .slice(skip, skip + limit);
 
-
-     // Return IDs and names for matched destinations
-     const results = matches.map((destination) => ({
+    // Return IDs and names for matched destinations
+    const results = matches.map((destination) => ({
         id: destination.id,
         name: destination.Destination,
     }));
 
     res.json(results);
 });
+
 
 app.post('/list', (req, res) => { //                                                                                           app.post to create a new list of destinations
     const { listName } = req.body;
@@ -309,4 +299,73 @@ app.get('/list/:listName/ids', (req, res) => { //                               
 
     // Respond with the list of destination IDs
     res.json({ listName: listName, destinationIds: destinationIds });
+});
+
+
+
+
+let favoriteLists = [];
+
+// Create a new favorite list
+app.post('/favorites', (req, res) => {
+    const { name } = req.body;
+    if (!name) {
+        return res.status(400).json({ error: 'List name is required' });
+    }
+
+    const newList = {
+        id: favoriteLists.length + 1,
+        name: name,
+        destinations: [] // initially empty
+    };
+    favoriteLists.push(newList);
+    res.status(201).json(newList);
+});
+
+// Add a destination to a favorite list
+app.post('/favorites/:listId/destinations', (req, res) => {
+    const listId = parseInt(req.params.listId);
+    const { destinationId } = req.body;
+
+    const list = favoriteLists.find((list) => list.id === listId);
+    if (!list) {
+        return res.status(404).json({ error: 'Favorite list not found' });
+    }
+
+    // Check if the destination already exists in the list
+    if (list.destinations.includes(destinationId)) {
+        return res.status(400).json({ error: 'Destination already added' });
+    }
+
+    list.destinations.push(destinationId);
+    res.status(201).json(list);
+});
+
+// Retrieve all favorite lists
+app.get('/favorites', (req, res) => {
+    res.json(favoriteLists);
+});
+
+// Retrieve all destinations in a favorite list
+app.get('/favorites/:listId', (req, res) => {
+    const listId = parseInt(req.params.listId);
+    const list = favoriteLists.find((list) => list.id === listId);
+
+    if (!list) {
+        return res.status(404).json({ error: 'Favorite list not found' });
+    }
+
+    // Retrieve destination details for each destination in the list
+    const destinations = list.destinations.map(async (destinationId) => {
+        const destinationResponse = await fetch(`http://localhost:3000/destination/${destinationId}`);
+        return await destinationResponse.json();
+    });
+
+    Promise.all(destinations)
+        .then((destinationDetails) => {
+            res.json({ list: list.name, destinations: destinationDetails });
+        })
+        .catch((error) => {
+            res.status(500).json({ error: 'Failed to fetch destination details' });
+        });
 });

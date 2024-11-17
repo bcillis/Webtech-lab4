@@ -18,6 +18,29 @@
                 <input type="text" id="searchBar" placeholder="Search by name, region, or country">
                 <button id="searchButton">Search</button>
             </div>
+            <!-- Pagination Controls -->
+<div class="pagination-controls">
+  <select id="resultsPerPage">
+      <option value="5">5 results per page</option>
+      <option value="10">10 results per page</option>
+      <option value="20">20 results per page</option>
+      <option value="50">50 results per page</option>
+  </select>
+  <button id="previousPage" disabled>Previous</button>
+  <button id="nextPage" disabled>Next</button>
+</div>
+<div class="favorite-lists-section">
+  <h2>Your Favorite Lists</h2>
+  <ul id="favoritesList"></ul>
+  <input type="text" id="newListName" placeholder="Enter favorite list name">
+  <button id="createListButton">Create New List</button>
+</div>
+<select id="sortSelect">
+  <option value="name">Sort by Name</option>
+  <option value="region">Sort by Region</option>
+  <option value="country">Sort by Country</option>
+</select>
+
             <div class="results-section">
                 <h2>Search Results</h2>
                 <ul id="results"></ul>
