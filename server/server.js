@@ -4,6 +4,8 @@ const path = require('path');
 const app = express();
 const PORT = 3000;
 const cors = require('cors');
+const mongoose = require('mongoose');
+const userRoutes = require('./user');
 
 const rateLimit = require('express-rate-limit');
 const bodyParser = require('body-parser');
@@ -15,6 +17,16 @@ app.use(bodyParser.json({ limit: '1mb' })); // Limit body size
     windowMs: 15 * 60 * 1000,
     max: 100
 });
+
+// Connect to MongoDB
+mongoose.connect('mongodb://localhost:27017/yourDatabaseName', { useNewUrlParser: true, useUnifiedTopology: true })
+    .then(() => console.log('Connected to MongoDB'))
+    .catch((err) => console.error('Error connecting to MongoDB', err));
+
+
+  app.use('/api/users', userRoutes);
+
+app.listen(3001, () => console.log('Server running on http://localhost:3001'));
 
  app.use(limiter);
 
