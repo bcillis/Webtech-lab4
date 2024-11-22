@@ -1,11 +1,18 @@
+require('dotenv').config();
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const app = express();
 const PORT = 3000;
 const cors = require('cors');
-const mongoose = require('mongoose');
 const userRoutes = require('./user');
+const mongoose = require('mongoose');
+const bcrypt = require('bcrypt');
+const jwt = require('jsonwebtoken');
+const user = require('./user');
+
+
+
 
 const rateLimit = require('express-rate-limit');
 const bodyParser = require('body-parser');
@@ -22,6 +29,120 @@ app.use(bodyParser.json({ limit: '1mb' })); // Limit body size
 mongoose.connect('mongodb://localhost:27017/yourDatabaseName', { useNewUrlParser: true, useUnifiedTopology: true })
     .then(() => console.log('Connected to MongoDB'))
     .catch((err) => console.error('Error connecting to MongoDB', err));
+
+
+
+
+
+//User Schema Stuff
+const { Schema, model } = mongoose;
+
+const userSchema = new Schema({
+    email: { type: String, required: true, unique: true },
+    nickname: { type: String, required: true },
+    password: { type: String, required: true }
+});
+
+// Hash password before saving
+userSchema.pre('save', async function (next) {
+    if (!this.isModified('password')) return next();
+    this.password = await bcrypt.hash(this.password, 10);
+    next();
+});
+
+// Method to compare passwords
+userSchema.methods.comparePassword = async function (password) {
+    return bcrypt.compare(password, this.password);
+};
+
+const User = model('User', userSchema);
+
+// Authentication Routes
+app.post('/auth/register', async (req, res) => {
+    const { email, password, nickname } = req.body;
+    if (!email || !password || !nickname) {
+        return res.status(400).json({ error: 'All fields are required' });
+    }
+    try {
+        const user = new User({ email, password, nickname });
+        await user.save();
+        res.status(201).json({ message: 'User registered successfully' });
+    } catch (error) {
+        if (error.code === 11000) {
+            res.status(400).json({ error: 'Email is already registered' });
+        } else {
+            res.status(500).json({ error: 'Error registering user' });
+        }
+    }
+});
+
+// Login Route
+app.post('/auth/login', async (req, res) => {
+    const { email, password } = req.body;
+    if (!email || !password) {
+        return res.status(400).json({ error: 'Email and password are required' });
+    }
+    try {
+        const user = await User.findOne({ email });
+        if (!user || !(await user.comparePassword(password))) {
+            return res.status(401).json({ error: 'Invalid email or password' });
+        }
+        const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
+            expiresIn: process.env.JWT_EXPIRES_IN
+        });
+        res.json({ message: 'Login successful', token });
+    } catch (error) {
+        res.status(500).json({ error: 'Error logging in' });
+    }
+});
+
+// Update Password Route
+app.put('/auth/update-password', async (req, res) => {
+    const { email, oldPassword, newPassword } = req.body;
+    if (!email || !oldPassword || !newPassword) {
+        return res.status(400).json({ error: 'All fields are required' });
+    }
+    try {
+        const user = await User.findOne({ email });
+        if (!user || !(await user.comparePassword(oldPassword))) {
+            return res.status(401).json({ error: 'Invalid email or password' });
+        }
+        user.password = newPassword;
+        await user.save();
+        res.json({ message: 'Password updated successfully' });
+    } catch (error) {
+        res.status(500).json({ error: 'Error updating password' });
+    }
+});
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
   app.use('/api/users', userRoutes);
@@ -380,4 +501,70 @@ app.get('/favorites/:listId', (req, res) => {
         .catch((error) => {
             res.status(500).json({ error: 'Failed to fetch destination details' });
         });
+});
+
+
+
+
+
+
+//Lab 4 Mongoose Stuff
+
+
+// User Registration
+app.post('/auth/register', async (req, res) => {
+    const { email, password, nickname } = req.body;
+    if (!email || !password || !nickname) {
+        return res.status(400).json({ error: 'All fields are required' });
+    }
+    try {
+        const user = new User({ email, password, nickname });
+        await user.save();
+        res.status(201).json({ message: 'User registered successfully' });
+    } catch (error) {
+        if (error.code === 11000) {
+            res.status(400).json({ error: 'Email is already registered' });
+        } else {
+            res.status(500).json({ error: 'Error registering user' });
+        }
+    }
+});
+
+// User Login
+app.post('/auth/login', async (req, res) => {
+    const { email, password } = req.body;
+    if (!email || !password) {
+        return res.status(400).json({ error: 'Email and password are required' });
+    }
+    try {
+        const user = await User.findOne({ email });
+        if (!user || !(await user.comparePassword(password))) {
+            return res.status(401).json({ error: 'Invalid email or password' });
+        }
+        const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
+            expiresIn: process.env.JWT_EXPIRES_IN
+        });
+        res.json({ message: 'Login successful', token });
+    } catch (error) {
+        res.status(500).json({ error: 'Error logging in' });
+    }
+});
+
+// Update Password
+app.put('/auth/update-password', async (req, res) => {
+    const { email, oldPassword, newPassword } = req.body;
+    if (!email || !oldPassword || !newPassword) {
+        return res.status(400).json({ error: 'All fields are required' });
+    }
+    try {
+        const user = await User.findOne({ email });
+        if (!user || !(await user.comparePassword(oldPassword))) {
+            return res.status(401).json({ error: 'Invalid email or password' });
+        }
+        user.password = newPassword;
+        await user.save();
+        res.json({ message: 'Password updated successfully' });
+    } catch (error) {
+        res.status(500).json({ error: 'Error updating password' });
+    }
 });
