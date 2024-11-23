@@ -109,7 +109,108 @@ app.post('/auth/register', async (req, res) => {
       }
     });
 
+// Login Route
+app.post('/auth/login', async (req, res) => {
+    const { email, password } = req.body;
 
+    // Validate input
+    if (!email || !password) {
+        return res.status(400).json({ error: 'Email and password are required' });
+    }
+
+    try {
+        // Find user by email
+        const user = await User.findOne({ email });
+
+        // Validate user and password
+        if (!user || !(await bcrypt.compare(password, user.password))) {
+            return res.status(401).json({ error: 'Invalid email or password' });
+        }
+        if (user.disabled) {
+            return res.status(403).json({ error: 'Account disabled. Contact the administrator.' });
+        }
+        if (!user.verified) {
+            return res.status(403).json({ error: 'Email not verified. Please check your inbox.' });
+          }
+        
+
+        // Generate JWT token
+        const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
+            expiresIn: process.env.JWT_EXPIRES_IN || '1h'
+        });
+
+        res.json({ message: 'Login successful', token });
+    } catch (error) {
+        console.error('Error during login:', error);
+        res.status(500).json({ error: 'Error logging in' });
+    }
+});
+
+//verify email
+app.get('/auth/verify-email', async (req, res) => {
+    const { token } = req.query;
+  
+    try {
+      const user = await User.findOne({ verificationToken: token });
+  
+      if (!user) {
+        return res.status(400).json({ error: 'Invalid or expired token' });
+      }
+  
+      user.verified = true; // Mark the user as verified
+      user.verificationToken = undefined; // Clear the token
+      await user.save();
+  
+      res.json({ message: 'Email verified successfully!' });
+    } catch (error) {
+      res.status(500).json({ error: 'Error verifying email' });
+    }
+  });
+  
+
+// Update Password 
+app.put('/auth/update-password', async (req, res) => {
+    const { email, oldPassword, newPassword } = req.body;
+
+    // Check if all fields are provided
+    if (!email || !oldPassword || !newPassword) {
+        console.error('Missing fields:', { email, oldPassword, newPassword });
+        return res.status(400).json({ error: 'All fields are required' });
+    }
+
+    try {
+        console.log('Finding user with email:', email);
+
+        // Find the user by email
+        const user = await User.findOne({ email });
+        if (!user) {
+            console.error('User not found with email:', email);
+            return res.status(404).json({ error: 'User not found' });
+        }
+
+        console.log('User found:', user);
+
+        // Check if the old password matches
+        const isMatch = await user.comparePassword(oldPassword);
+        if (!isMatch) {
+            console.error('Invalid old password for user:', email);
+            return res.status(401).json({ error: 'Invalid email or password' });
+        }
+
+        console.log('Old password matched. Updating password...');
+
+        // Update the password
+        user.password = newPassword;
+        await user.save();
+
+        console.log('Password updated successfully for user:', email);
+        res.json({ message: 'Password updated successfully' });
+    } catch (error) {
+        // Log the error for debugging
+        console.error('Error updating password:', error);
+        res.status(500).json({ error: 'Error updating password', details: error.message });
+    }
+});
 
 
 
