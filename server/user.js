@@ -17,6 +17,17 @@ const userSchema = new mongoose.Schema({
     type: String,
     required: true,
   },
+  disabled: { 
+    type: Boolean, 
+    default: false 
+},
+verified: {
+    type: Boolean,
+    default: false, // Default is not verified
+  },
+  verificationToken: {
+    type: String,
+  },
   
 });
 // Before saving the user, hash the password
