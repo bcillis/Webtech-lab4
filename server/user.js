@@ -9,7 +9,7 @@ const userSchema = new mongoose.Schema({
     unique: true,
     lowercase: true, // to ensure email is saved in lowercase
   },
-  nickname: {
+  username: {
     type: String,
     required: true,
   },
