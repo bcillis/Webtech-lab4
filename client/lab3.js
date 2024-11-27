@@ -1,236 +1,369 @@
 document.addEventListener("DOMContentLoaded", function () {
-  // Initialize map with OpenStreetMap
-  const map = L.map("map").setView([48.8566, 2.3522], 13); // Default to Paris, France
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: '© OpenStreetMap',
-  }).addTo(map);
+    // Initialize map with OpenStreetMap
+    const map = L.map("map").setView([48.8566, 2.3522], 6); // Default to Paris, France
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '© OpenStreetMap',
+    }).addTo(map);
 
-  // Get references to DOM elements
-  const searchBar = document.getElementById("searchBar");
-  const searchButton = document.getElementById("searchButton");
-  const resultsList = document.getElementById("results");
-  const favoritesList = document.getElementById("favoritesList");
-  const newListNameInput = document.getElementById("newListName");
-  const createListButton = document.getElementById("createListButton");
-  const resultsPerPageSelect = document.getElementById("resultsPerPage");
-  const paginationPrevButton = document.getElementById("paginationPrev");
-  const paginationNextButton = document.getElementById("paginationNext");
+    // Get references to DOM elements
+    const searchBar = document.getElementById("searchBar");
+    const searchButton = document.getElementById("searchButton");
+    const resultsList = document.getElementById("results");
+    const favoritesList = document.getElementById("favoritesList");
+    const newListNameInput = document.getElementById("newListName");
+    const createListButton = document.getElementById("createListButton");
+    const resultsPerPageSelect = document.getElementById("resultsPerPage");
+    const paginationPrevButton = document.getElementById("paginationPrev");
+    const paginationNextButton = document.getElementById("paginationNext");
+    const sortSelect = document.getElementById("sortSelect");
+    const authSection = document.getElementById("auth-section");
+    const appSection = document.getElementById("app-section");
+    
+    // Get references to login and registration elements
+    const loginEmail = document.getElementById("loginEmail");
+    const loginPassword = document.getElementById("loginPassword");
+    const registerEmail = document.getElementById("registerEmail");
+    const registerUsername = document.getElementById("registerUsername");
+    const registerPassword = document.getElementById("registerPassword");
+    const loginButton = document.getElementById("loginButton");
+    const registerButton = document.getElementById("registerButton");
+    const updatePasswordButton = document.getElementById("updatePasswordButton");
+    const currentPassword = document.getElementById("currentPassword");
+    const newPassword = document.getElementById("newPassword");
+    const backToLoginButton = document.getElementById("backToLoginButton");
 
-  const sortSelect = document.getElementById("sortSelect");
+    backToLoginButton.addEventListener("click", () => {
+        showAuthSection();
+    });
 
-  let currentPage = 1;
-  let resultsPerPage = 10;
 
-  // API base URL
-  const apiBaseUrl = "http://localhost:3000";
 
-  // Function to fetch destinations based on search query and page
-  async function fetchDestinations(query, page = 1, resultsPerPage = 10, sortBy = "name") {
-      try {
-          const response = await fetch(`${apiBaseUrl}/search?query=${encodeURIComponent(query)}&page=${page}&n=${resultsPerPage}&sortBy=${sortBy}`);
-          return await response.json();
-      } catch (error) {
-          console.error("Error fetching destinations:", error);
-      }
-  }
+    let currentPage = 1;
+    let resultsPerPage = 10;
 
-  // Function to sort an array of destinations by a specific field (name, region, or country)
-  function sortDestinations(destinations, sortBy) {
-      return destinations.sort((a, b) => {
-          const fieldA = a[sortBy] ? a[sortBy].toLowerCase() : "";
-          const fieldB = b[sortBy] ? b[sortBy].toLowerCase() : "";
-          return fieldA.localeCompare(fieldB);
-      });
-  }
+    const apiBaseUrl = "http://localhost:3001";
+    const authToken = localStorage.getItem("authToken");
 
-  // Display search results with pagination and sorting
-  async function displaySearchResults(query) {
-      const sortBy = sortSelect.value;  // Get the selected sort option
-      const destinations = await fetchDestinations(query, currentPage, resultsPerPage, sortBy);
+    // Check if user is logged in
+    if (authToken) {
+        showAppSection();
+    } else {
+        showAuthSection();
+    }
 
-      resultsList.innerHTML = ""; // Clear previous results
+    function showAuthSection() {
+        authSection.style.display = 'block';
+        appSection.style.display = 'none';
+    }
 
-      if (!Array.isArray(destinations) || destinations.length === 0) {
-          resultsList.innerHTML = "<li>No results found</li>";
-          return;
-      }
+    function showAppSection() {
+        authSection.style.display = 'none';
+        appSection.style.display = 'block';
+    }
 
-      // Clear map markers
-      map.eachLayer((layer) => {
-          if (layer instanceof L.Marker) map.removeLayer(layer);
-      });
+    // Function to fetch destinations based on search query and page
+    async function fetchDestinations(query, page = 1, resultsPerPage = 10, sortBy = "name") {
+        try {
+            const response = await fetch(`${apiBaseUrl}/search?query=${encodeURIComponent(query)}&page=${page}&n=${resultsPerPage}&sortBy=${sortBy}`, {
+                headers: {
+                    "Authorization": `Bearer ${authToken}`
+                }
+            });
+            return await response.json();
+        } catch (error) {
+            console.error("Error fetching destinations:", error);
+        }
+    }
 
-      // Sort the results
-      const sortedDestinations = sortDestinations(destinations, sortBy);
+    // Function to sort an array of destinations by a specific field (name, region, or country)
+    function sortDestinations(destinations, sortBy) {
+        return destinations.sort((a, b) => {
+            const fieldA = a[sortBy] ? a[sortBy].toLowerCase() : "";
+            const fieldB = b[sortBy] ? b[sortBy].toLowerCase() : "";
+            return fieldA.localeCompare(fieldB);
+        });
+    }
 
-      // Display search results and map markers
-      for (const { id, name } of sortedDestinations) {
-          const destinationResponse = await fetch(`${apiBaseUrl}/destination/${id}`);
-          const destination = await destinationResponse.json();
+    // Display search results with pagination and sorting
+    async function displaySearchResults(query) {
+        const sortBy = sortSelect.value;  // Get the selected sort option
+        const destinations = await fetchDestinations(query, currentPage, resultsPerPage, sortBy);
 
-          const listItem = document.createElement("li");
-          listItem.innerHTML = `
-              <strong>${destination.Destination}</strong><br>
-              Region: ${destination.Region || "N/A"}<br>
-              Country: ${destination.Country || "N/A"}<br>
-              Latitude: ${destination.Latitude || "N/A"}, Longitude: ${destination.Longitude || "N/A"}<br>
-              Description: ${destination.Description || "N/A"}
-              <button data-destination-id="${id}" class="add-to-favorite">Add to Favorite</button>
-          `;
-          resultsList.appendChild(listItem);
+        resultsList.innerHTML = ""; // Clear previous results
 
-          // Add marker to map
-          if (destination.Latitude && destination.Longitude) {
-              L.marker([destination.Latitude, destination.Longitude])
-                  .addTo(map)
-                  .bindPopup(`<b>${destination.Destination}</b><br>${destination.Region}, ${destination.Country}`)
-                  .openPopup();
-          }
-      }
-  }
+        if (!Array.isArray(destinations) || destinations.length === 0) {
+            resultsList.innerHTML = "<li>No results found</li>";
+            return;
+        }
 
-  // Handle pagination changes
-  function updatePagination(query) {
-      paginationPrevButton.disabled = currentPage === 1;
-      paginationNextButton.disabled = false; // Will be set properly based on the available results
+        // Clear map markers
+        map.eachLayer((layer) => {
+            if (layer instanceof L.Marker) map.removeLayer(layer);
+        });
 
-      paginationPrevButton.addEventListener("click", () => {
-          if (currentPage > 1) {
-              currentPage--;
-              displaySearchResults(query);
-          }
-      });
+        // Sort the results
+        const sortedDestinations = sortDestinations(destinations, sortBy);
 
-      paginationNextButton.addEventListener("click", async () => {
-          currentPage++;
-          const destinations = await fetchDestinations(query, currentPage, resultsPerPage);
-          if (destinations.length === 0) {
-              paginationNextButton.disabled = true;
-          }
-          displaySearchResults(query);
-      });
-  }
+        // Display search results and map markers
+        for (const { id, name } of sortedDestinations) {
+            const destinationResponse = await fetch(`${apiBaseUrl}/destination/${id}`);
+            const destination = await destinationResponse.json();
 
-  // Handle the search button click
-  searchButton.addEventListener("click", () => {
-      const query = searchBar.value.trim();
-      if (!query) return;
+            const listItem = document.createElement("li");
+            listItem.innerHTML = `
+                <strong>${destination.Destination}</strong><br>
+                Region: ${destination.Region || "N/A"}<br>
+                Country: ${destination.Country || "N/A"}<br>
+                Latitude: ${destination.Latitude || "N/A"}, Longitude: ${destination.Longitude || "N/A"}<br>
+                Description: ${destination.Description || "N/A"}
+                <button data-destination-id="${id}" class="add-to-favorite">Add to Favorite</button>
+            `;
+            resultsList.appendChild(listItem);
 
-      currentPage = 1; // Reset to page 1
-      displaySearchResults(query);
-      updatePagination(query);
-  });
+            // Add marker to map
+            if (destination.Latitude && destination.Longitude) {
+                L.marker([destination.Latitude, destination.Longitude])
+                    .addTo(map)
+                    .bindPopup(`<b>${destination.Destination}</b><br>${destination.Region}, ${destination.Country}`)
+                    .openPopup();
+            }
+        }
+    }
 
-  // Handle the "results per page" change
-  resultsPerPageSelect.addEventListener("change", (e) => {
-      resultsPerPage = parseInt(e.target.value, 10);
-      displaySearchResults(searchBar.value.trim());
-  });
+    // Handle pagination changes
+    function updatePagination(query) {
+        paginationPrevButton.disabled = currentPage === 1;
+        paginationNextButton.disabled = false; // Will be set properly based on the available results
 
-  // Handle the sorting option change
-  sortSelect.addEventListener("change", () => {
-      const query = searchBar.value.trim();
-      if (query) {
-          displaySearchResults(query);  // Re-fetch and sort when user selects a different sort option
-      }
-  });
+        paginationPrevButton.addEventListener("click", () => {
+            if (currentPage > 1) {
+                currentPage--;
+                displaySearchResults(query);
+            }
+        });
 
-  // Create a new Favorite List
-  createListButton.addEventListener("click", async () => {
-      const name = newListNameInput.value.trim();
-      if (!name) return;
+        paginationNextButton.addEventListener("click", async () => {
+            currentPage++;
+            const destinations = await fetchDestinations(query, currentPage, resultsPerPage);
+            if (destinations.length === 0) {
+                paginationNextButton.disabled = true;
+            }
+            displaySearchResults(query);
+        });
+    }
 
-      try {
-          const response = await fetch(`${apiBaseUrl}/favorites`, {
-              method: "POST",
-              headers: {
-                  "Content-Type": "application/json",
-              },
-              body: JSON.stringify({ name }),
-          });
+    // Handle the search button click
+    searchButton.addEventListener("click", () => {
+        const query = searchBar.value.trim();
+        if (!query) return;
 
-          const newList = await response.json();
-          alert(`Favorite list "${newList.name}" created successfully!`);
-          displayFavoriteLists();
-      } catch (error) {
-          console.error("Error creating favorite list:", error);
-      }
-  });
+        currentPage = 1; // Reset to page 1
+        displaySearchResults(query);
+        updatePagination(query);
+    });
 
-  // Add a destination to a selected favorite list
-  async function addDestinationToList(listId, destinationId) {
-      try {
-          const response = await fetch(`${apiBaseUrl}/favorites/${listId}/destinations`, {
-              method: "POST",
-              headers: {
-                  "Content-Type": "application/json",
-              },
-              body: JSON.stringify({ destinationId }),
-          });
+    // Handle the "results per page" change
+    resultsPerPageSelect.addEventListener("change", (e) => {
+        resultsPerPage = parseInt(e.target.value, 10);
+        displaySearchResults(searchBar.value.trim());
+    });
 
-          const updatedList = await response.json();
-          alert(`Destination added to list "${updatedList.name}"`);
-      } catch (error) {
-          console.error("Error adding destination to list:", error);
-      }
-  }
+    // Handle the sorting option change
+    sortSelect.addEventListener("change", () => {
+        const query = searchBar.value.trim();
+        if (query) {
+            displaySearchResults(query);  // Re-fetch and sort when user selects a different sort option
+        }
+    });
 
-  // Display all favorite lists
-  async function displayFavoriteLists() {
-      try {
-          const response = await fetch(`${apiBaseUrl}/favorites`);
-          const favoriteLists = await response.json();
-          favoritesList.innerHTML = ""; // Clear previous lists
+    // Create a new Favorite List
+    createListButton.addEventListener("click", async () => {
+        const name = newListNameInput.value.trim();
+        if (!name) return;
 
-          favoriteLists.forEach((list) => {
-              const listItem = document.createElement("li");
-              listItem.textContent = list.name;
-              listItem.addEventListener("click", () => displayDestinationsInList(list.id));
-              favoritesList.appendChild(listItem);
-          });
-      } catch (error) {
-          console.error("Error fetching favorite lists:", error);
-      }
-  }
+        try {
+            const response = await fetch(`${apiBaseUrl}/favorites`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${authToken}`,
+                },
+                body: JSON.stringify({ name }),
+            });
 
-  // Display destinations in a selected favorite list
-  async function displayDestinationsInList(listId) {
-      try {
-          const response = await fetch(`${apiBaseUrl}/favorites/${listId}`);
-          const listData = await response.json();
+            const newList = await response.json();
+            alert(`Favorite list "${newList.name}" created successfully!`);
+            displayFavoriteLists();
+        } catch (error) {
+            console.error("Error creating favorite list:", error);
+        }
+    });
 
-          resultsList.innerHTML = ""; // Clear previous results
-          const sortBy = sortSelect.value; // Get the selected sort option
-          const sortedDestinations = sortDestinations(listData.destinations, sortBy);
+    // Add a destination to a selected favorite list
+    async function addDestinationToList(listId, destinationId) {
+        try {
+            const response = await fetch(`${apiBaseUrl}/favorites/${listId}/destinations`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${authToken}`,
+                },
+                body: JSON.stringify({ destinationId }),
+            });
 
-          sortedDestinations.forEach((destination) => {
-              const listItem = document.createElement("li");
-              listItem.innerHTML = `
-                  <strong>${destination.Destination}</strong><br>
-                  Region: ${destination.Region || "N/A"}<br>
-                  Country: ${destination.Country || "N/A"}<br>
-                  Latitude: ${destination.Latitude || "N/A"}, Longitude: ${destination.Longitude || "N/A"}<br>
-                  Description: ${destination.Description || "N/A"}
-              `;
-              resultsList.appendChild(listItem);
-          });
-      } catch (error) {
-          console.error("Error fetching favorite list destinations:", error);
-      }
-  }
+            const updatedList = await response.json();
+            alert(`Destination added to list "${updatedList.name}"`);
+        } catch (error) {
+            console.error("Error adding destination to list:", error);
+        }
+    }
 
-  // Event listener for adding destination to favorite list
-  resultsList.addEventListener("click", (event) => {
-      const destinationId = event.target.dataset.destinationId; // Assuming this ID is added to each result item
-      if (destinationId) {
-          const listId = prompt("Enter the favorite list ID to add this destination to:");
-          if (listId) {
-              addDestinationToList(listId, destinationId);
-          }
-      }
-  });
+    // Display all favorite lists
+    async function displayFavoriteLists() {
+        try {
+            const response = await fetch(`${apiBaseUrl}/favorites`, {
+                headers: {
+                    "Authorization": `Bearer ${authToken}`,
+                }
+            });
+            const favoriteLists = await response.json();
+            favoritesList.innerHTML = ""; // Clear previous lists
 
-  // Initialize the favorite lists display
-  displayFavoriteLists();
+            favoriteLists.forEach((list) => {
+                const listItem = document.createElement("li");
+                listItem.textContent = list.name;
+                listItem.addEventListener("click", () => displayDestinationsInList(list.id));
+                favoritesList.appendChild(listItem);
+            });
+        } catch (error) {
+            console.error("Error fetching favorite lists:", error);
+        }
+    }
+
+    // Display destinations in a selected favorite list
+    async function displayDestinationsInList(listId) {
+        try {
+            const response = await fetch(`${apiBaseUrl}/favorites/${listId}`, {
+                headers: {
+                    "Authorization": `Bearer ${authToken}`,
+                }
+            });
+            const listData = await response.json();
+
+            resultsList.innerHTML = ""; // Clear previous results
+            const sortBy = sortSelect.value; // Get the selected sort option
+            const sortedDestinations = sortDestinations(listData.destinations, sortBy);
+
+            sortedDestinations.forEach((destination) => {
+                const listItem = document.createElement("li");
+                listItem.innerHTML = `
+                    <strong>${destination.Destination}</strong><br>
+                    Region: ${destination.Region || "N/A"}<br>
+                    Country: ${destination.Country || "N/A"}<br>
+                    Latitude: ${destination.Latitude || "N/A"}, Longitude: ${destination.Longitude || "N/A"}<br>
+                    Description: ${destination.Description || "N/A"}
+                `;
+                resultsList.appendChild(listItem);
+            });
+        } catch (error) {
+            console.error("Error fetching favorite list destinations:", error);
+        }
+    }
+
+    // Event listener for adding destination to favorite list
+    resultsList.addEventListener("click", (event) => {
+        const destinationId = event.target.dataset.destinationId; // Assuming this ID is added to each result item
+        if (destinationId) {
+            const listId = prompt("Enter the favorite list ID to add this destination to:");
+            if (listId) {
+                addDestinationToList(listId, destinationId);
+            }
+        }
+    });
+
+    // Handle login button click
+    loginButton.addEventListener("click", async () => {
+        const email = loginEmail.value.trim();
+        const password = loginPassword.value.trim();
+    
+        if (email && password) {
+            try {
+                const response = await fetch(`${apiBaseUrl}/auth/login`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ email, password })
+                });
+                const data = await response.json();
+                if (data.token) {
+                    localStorage.setItem("authToken", data.token);
+                    showAppSection();
+                } else {
+                    // Handle error, e.g., display message that email isn't verified
+                    alert(data.error);
+                }
+            } catch (error) {
+                console.error("Error logging in:", error);
+            }
+        }
+    });
+    
+
+    // Handle registration button click
+    registerButton.addEventListener("click", async () => {
+        const username = registerUsername.value.trim();
+        const email = registerEmail.value.trim();
+        const password = registerPassword.value.trim();
+        console.log({ username, email, password });  // Log the data to see if it's correct
+
+
+        if (username && email && password) {
+            try {
+                const response = await fetch(`${apiBaseUrl}/auth/register`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ username, email, password })
+                });
+                const data = await response.json();
+                if (data.message) {
+                    // Show message to verify email
+                    document.getElementById("verificationMessage").textContent = data.message;
+                    document.getElementById("verificationMessage").style.display = "block";
+                }
+            } catch (error) {
+                console.error("Error registering:", error);
+            }
+        }
+    });
+
+    // Handle the password update (just for demonstration)
+    updatePasswordButton.addEventListener("click", async () => {
+        const currentPass = currentPassword.value;
+        const newPass = newPassword.value;
+        try {
+            const response = await fetch(`${apiBaseUrl}/auth/update-password`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${authToken}`,
+                },
+                body: JSON.stringify({ currentPassword: currentPass, newPassword: newPass }),
+            });
+            const data = await response.json();
+            if (data.success) {
+                alert("Password updated successfully!");
+            } else {
+                alert("Password update failed");
+            }
+        } catch (error) {
+            console.error("Error updating password:", error);
+        }
+    });
+
+    // Initialize the favorite lists display for logged-in users
+    displayFavoriteLists();
 });
