@@ -9,37 +9,77 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
 </head>
 <body>
-    <div class="container">
+    <!-- Authentication Section (Visible until logged in) -->
+<div id="auth-section">
+    <header>
+        <h1>Welcome to Destination Search</h1>
+    </header>
+    <main>
+        <div id="auth-forms">
+            <!-- Registration Form -->
+            <div id="register-form">
+                <h2>Create Account</h2>
+                <input type="text" id="registerEmail" placeholder="Email">
+                <input type="text" id="registerUsername" placeholder="Username">
+                <input type="password" id="registerPassword" placeholder="Password">
+                <button id="registerButton">Register</button>
+            </div>
+            <!-- Login Form -->
+            <div id="login-form">
+                <h2>Login</h2>
+                <input type="text" id="loginEmail" placeholder="Email">
+                <input type="password" id="loginPassword" placeholder="Password">
+                <button id="loginButton">Login</button>
+            </div>
+            <!-- Password Update Form -->
+            <div id="update-password-form">
+                <h2>Update Password</h2>
+                <input type="password" id="currentPassword" placeholder="Current Password">
+                <input type="password" id="newPassword" placeholder="New Password">
+                <button id="updatePasswordButton">Update Password</button>
+            </div>
+        </div>
+    </main>
+</div>
+    
+    <!-- Main Application Section (Hidden Until Login) -->
+
+    <div id="app-section" style="display: none;">
         <header>
             <h1>Search Destinations</h1>
+            
         </header>
+
         <main>
+            <!-- Add this button anywhere you'd like (e.g., in your main content section) -->
+            <button id="backToLoginButton">Back to Login</button>
+
             <div class="search-section">
                 <input type="text" id="searchBar" placeholder="Search by name, region, or country">
                 <button id="searchButton">Search</button>
             </div>
             <!-- Pagination Controls -->
-<div class="pagination-controls">
-  <select id="resultsPerPage">
-      <option value="5">5 results per page</option>
-      <option value="10">10 results per page</option>
-      <option value="20">20 results per page</option>
-      <option value="50">50 results per page</option>
-  </select>
-  <button id="previousPage" disabled>Previous</button>
-  <button id="nextPage" disabled>Next</button>
-</div>
-<div class="favorite-lists-section">
-  <h2>Your Favorite Lists</h2>
-  <ul id="favoritesList"></ul>
-  <input type="text" id="newListName" placeholder="Enter favorite list name">
-  <button id="createListButton">Create New List</button>
-</div>
-<select id="sortSelect">
-  <option value="name">Sort by Name</option>
-  <option value="region">Sort by Region</option>
-  <option value="country">Sort by Country</option>
-</select>
+            <div class="pagination-controls">
+                <select id="resultsPerPage">
+                    <option value="5">5 results per page</option>
+                    <option value="10">10 results per page</option>
+                    <option value="20">20 results per page</option>
+                    <option value="50">50 results per page</option>
+                </select>
+                <button id="previousPage" disabled>Previous</button>
+                <button id="nextPage" disabled>Next</button>
+            </div>
+            <div class="favorite-lists-section">
+                <h2>Your Favorite Lists</h2>
+                <ul id="favoritesList"></ul>
+                <input type="text" id="newListName" placeholder="Enter favorite list name">
+                <button id="createListButton">Create New List</button>
+            </div>
+            <select id="sortSelect">
+                <option value="name">Sort by Name</option>
+                <option value="region">Sort by Region</option>
+                <option value="country">Sort by Country</option>
+            </select>
 
             <div class="results-section">
                 <h2>Search Results</h2>
@@ -48,6 +88,7 @@
             <div id="map"></div>
         </main>
     </div>
+
     <script src="lab3.js"></script>
 </body>
 </html>
