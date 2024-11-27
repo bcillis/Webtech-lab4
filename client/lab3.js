@@ -367,3 +367,30 @@ document.addEventListener("DOMContentLoaded", function () {
     // Initialize the favorite lists display for logged-in users
     displayFavoriteLists();
 });
+
+
+// Function to handle toggling the policy content
+function togglePolicyContent(event) {
+    const policyId = event.target.getAttribute("data-id"); // Get the ID of the associated content
+    const policyContent = document.getElementById(policyId);
+
+    if (policyContent) {
+        // Toggle visibility
+        if (policyContent.style.display === "none" || !policyContent.style.display) {
+            policyContent.style.display = "block";
+        } else {
+            policyContent.style.display = "none";
+        }
+    }
+}
+
+// Attach event listeners to policy buttons
+function initializePolicyToggles() {
+    const policyButtons = document.querySelectorAll(".policy-toggle");
+    policyButtons.forEach(button => {
+        button.addEventListener("click", togglePolicyContent);
+    });
+}
+
+// Call this function when the page loads to set up the listeners
+document.addEventListener("DOMContentLoaded", initializePolicyToggles);
