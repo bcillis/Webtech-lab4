@@ -106,30 +106,61 @@ document.addEventListener("DOMContentLoaded", function () {
         const sortedDestinations = sortDestinations(destinations, sortBy);
 
         // Display search results and map markers
-        for (const { id, name } of sortedDestinations) {
-            const destinationResponse = await fetch(`${apiBaseUrl}/destination/${id}`);
-            const destination = await destinationResponse.json();
+    for (const { id, name } of sortedDestinations) {
+        const destinationResponse = await fetch(`${apiBaseUrl}/destination/${id}`);
+        const destination = await destinationResponse.json();
 
-            const listItem = document.createElement("li");
-            listItem.innerHTML = `
-                <strong>${destination.Destination}</strong><br>
-                Region: ${destination.Region || "N/A"}<br>
-                Country: ${destination.Country || "N/A"}<br>
-                Latitude: ${destination.Latitude || "N/A"}, Longitude: ${destination.Longitude || "N/A"}<br>
-                Description: ${destination.Description || "N/A"}
-                <button data-destination-id="${id}" class="add-to-favorite">Add to Favorite</button>
+        const listItem = document.createElement("li");
+        listItem.classList.add("result-item");
+
+        // Create the initially visible summary (destination and country)
+        const summary = document.createElement("div");
+        summary.classList.add("result-summary");
+        summary.innerHTML = `
+            <strong>${destination.Destination}</strong><br>
+            Country: ${destination.Country || "N/A"}
+        `;
+        listItem.appendChild(summary);
+
+        // Create the expandable details (initially hidden)
+        const details = document.createElement("div");
+        details.classList.add("result-details");
+        details.style.display = "none";
+        details.innerHTML = `
+            <p><strong>Region:</strong> ${destination.Region || "N/A"}</p>
+            <p><strong>Category:</strong> ${destination.Category || "N/A"}</p>
+            <p><strong>Latitude:</strong> ${destination.Latitude || "N/A"}, Longitude: ${destination.Longitude || "N/A"}</p>
+            <p><strong>Approximate Annual Tourists:</strong> ${destination.ApproximateAnnualTourists || "N/A"}</p>
+            <p><strong>Currency:</strong> ${destination.Currency || "N/A"}</p>
+            <p><strong>Majority Religion:</strong> ${destination.MajorityReligion || "N/A"}</p>
+            <p><strong>Famous Foods:</strong> ${destination.FamousFoods || "N/A"}</p>
+            <p><strong>Language:</strong> ${destination.Language || "N/A"}</p>
+            <p><strong>Best Time To Visit:</strong> ${destination.BestTimeToVisit || "N/A"}</p>
+            <p><strong>Cost Of Living:</strong> ${destination.CostOfLiving || "N/A"}</p>
+            <p><strong>Safety:</strong> ${destination.Safety || "N/A"}</p>
+            <p><strong>Cultural Significance:</strong> ${destination.CulturalSignificance || "N/A"}</p>
+            <p><strong>Description:</strong> ${destination.Description || "N/A"}</p>
+            <button data-destination-id="${id}" class="add-to-favorite">Add to Favorite</button>
             `;
-            resultsList.appendChild(listItem);
+        listItem.appendChild(details);
 
-            // Add marker to map
-            if (destination.Latitude && destination.Longitude) {
-                L.marker([destination.Latitude, destination.Longitude])
-                    .addTo(map)
-                    .bindPopup(`<b>${destination.Destination}</b><br>${destination.Region}, ${destination.Country}`)
-                    .openPopup();
-            }
+        // Add click event to toggle the visibility of the details
+        summary.addEventListener("click", () => {
+            details.style.display = details.style.display === "none" ? "block" : "none";
+        });
+
+        // Append the list item to the results list
+        resultsList.appendChild(listItem);
+
+        // Add marker to map
+        if (destination.Latitude && destination.Longitude) {
+            L.marker([destination.Latitude, destination.Longitude])
+                .addTo(map)
+                .bindPopup(`<b>${destination.Destination}</b><br>${destination.Region}, ${destination.Country}`)
+                .openPopup();
         }
     }
+}
 
     // Handle pagination changes
     function updatePagination(query) {
