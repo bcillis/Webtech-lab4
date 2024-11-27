@@ -14,6 +14,7 @@ const crypto = require('crypto');
 const nodemailer = require('nodemailer');
 const JWT_SECRET = "your_jwt_secret";
 
+
 app.use(cors({
     "origin": "*",
     "methods": "GET,HEAD,PUT,PATCH,POST,DELETE",
@@ -403,18 +404,50 @@ app.listen(PORT, () => { //                                                     
 });
 
 
+function levenshtein(a, b) {
+    const tmp = [];
+    let i, j, alen = a.length, blen = b.length, ilen = alen + 1, blen1 = blen + 1;
+    for (i = 0; i < ilen; i++) tmp[i] = [i];
+    for (j = 0; j < blen1; j++) tmp[0][j] = j;
+    for (i = 1; i < ilen; i++) {
+        for (j = 1; j < blen1; j++) {
+            const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+            tmp[i][j] = Math.min(
+                tmp[i - 1][j] + 1,        // Deletion
+                tmp[i][j - 1] + 1,        // Insertion
+                tmp[i - 1][j - 1] + cost  // Substitution
+            );
+        }
+    }
+    return tmp[alen][blen];
+}
+
+
+
+
+
 function includesText(destination, query) {
-    return destination["Destination"].toLowerCase().includes(query.toLowerCase())
-        || destination["Region"].toLowerCase().includes(query.toLowerCase())
-        || destination["Country"].toLowerCase().includes(query.toLowerCase())
-  }
+    const maxDistance = 2; // Allow up to 2 mistakes
+
+    const destinationName = destination["Destination"].toLowerCase();
+    const regionName = destination["Region"] ? destination["Region"].toLowerCase() : '';
+    const countryName = destination["Country"] ? destination["Country"].toLowerCase() : '';
+
+    // Fuzzy match using Levenshtein distance
+    return (
+        levenshtein(destinationName, query.toLowerCase()) <= maxDistance ||
+        levenshtein(regionName, query.toLowerCase()) <= maxDistance ||
+        levenshtein(countryName, query.toLowerCase()) <= maxDistance
+    );
+}
+
 
   app.get('/search', (req, res) => {
     const { query, n, offset } = req.query;
     const limit = n ? parseInt(n, 10) : 10;
     const skip = offset ? parseInt(offset, 10) : 0;
 
-    // Search for matching destinations
+    // Search for matching destinations using fuzzy matching
     const matches = destinationsData
         .filter((destination) => includesText(destination, query))
         .slice(skip, skip + limit);
@@ -427,6 +460,7 @@ function includesText(destination, query) {
 
     res.json(results);
 });
+
 
 
 app.post('/list', (req, res) => { //                                                                                           app.post to create a new list of destinations

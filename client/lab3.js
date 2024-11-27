@@ -14,8 +14,8 @@ document.addEventListener("DOMContentLoaded", function () {
     const newListNameInput = document.getElementById("newListName");
     const createListButton = document.getElementById("createListButton");
     const resultsPerPageSelect = document.getElementById("resultsPerPage");
-    const paginationPrevButton = document.getElementById("paginationPrev");
-    const paginationNextButton = document.getElementById("paginationNext");
+    const paginationPrevButton = document.getElementById("previousPage");
+    const paginationNextButton = document.getElementById("nextPage");
     const sortSelect = document.getElementById("sortSelect");
     const authSection = document.getElementById("auth-section");
     const appSection = document.getElementById("app-section");
@@ -140,6 +140,7 @@ document.addEventListener("DOMContentLoaded", function () {
             <p><strong>Safety:</strong> ${destination.Safety || "N/A"}</p>
             <p><strong>Cultural Significance:</strong> ${destination.CulturalSignificance || "N/A"}</p>
             <p><strong>Description:</strong> ${destination.Description || "N/A"}</p>
+            <button class="search-on-ddg" onclick="searchOnDDG('${destination.Destination}')">Search on DDG</button>
             <button data-destination-id="${id}" class="add-to-favorite">Add to Favorite</button>
             `;
         listItem.appendChild(details);
@@ -164,21 +165,21 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Handle pagination changes
     function updatePagination(query) {
-        paginationPrevButton.disabled = currentPage === 1;
-        paginationNextButton.disabled = false; // Will be set properly based on the available results
+        previousPage.disabled = currentPage === 1;
+        nextPage.disabled = false; // Will be set properly based on the available results
 
-        paginationPrevButton.addEventListener("click", () => {
+        previousPage.addEventListener("click", () => {
             if (currentPage > 1) {
                 currentPage--;
                 displaySearchResults(query);
             }
         });
 
-        paginationNextButton.addEventListener("click", async () => {
+        nextPage.addEventListener("click", async () => {
             currentPage++;
             const destinations = await fetchDestinations(query, currentPage, resultsPerPage);
             if (destinations.length === 0) {
-                paginationNextButton.disabled = true;
+                nextPage.disabled = true;
             }
             displaySearchResults(query);
         });
@@ -422,6 +423,13 @@ function initializePolicyToggles() {
         button.addEventListener("click", togglePolicyContent);
     });
 }
+
+function searchOnDDG(destinationName) {
+    const searchQuery = encodeURIComponent(destinationName); // Ensure the destination name is properly encoded for the URL
+    const ddgSearchUrl = `https://duckduckgo.com/?q=${searchQuery}`;
+    window.open(ddgSearchUrl, '_blank'); // Open the search in a new tab
+}
+
 
 // Call this function when the page loads to set up the listeners
 document.addEventListener("DOMContentLoaded", initializePolicyToggles);
