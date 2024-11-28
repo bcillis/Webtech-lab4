@@ -1,11 +1,6 @@
 document.addEventListener("DOMContentLoaded", function () {
     // Initialize map with OpenStreetMap
-    const map = L.map("map").setView([48.8566, 2.3522], 6); // Default to Paris, France
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution: '© OpenStreetMap',
-    }).addTo(map);
-
+    
     // Get references to DOM elements
     const searchBar = document.getElementById("searchBar");
     const searchButton = document.getElementById("searchButton");
@@ -97,11 +92,6 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
-        // Clear map markers
-        map.eachLayer((layer) => {
-            if (layer instanceof L.Marker) map.removeLayer(layer);
-        });
-
         // Sort the results
         const sortedDestinations = sortDestinations(destinations, sortBy);
 
@@ -153,13 +143,7 @@ document.addEventListener("DOMContentLoaded", function () {
         // Append the list item to the results list
         resultsList.appendChild(listItem);
 
-        // Add marker to map
-        if (destination.Latitude && destination.Longitude) {
-            L.marker([destination.Latitude, destination.Longitude])
-                .addTo(map)
-                .bindPopup(`<b>${destination.Destination}</b><br>${destination.Region}, ${destination.Country}`)
-                .openPopup();
-        }
+
     }
 }
 
