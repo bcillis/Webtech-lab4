@@ -8,112 +8,88 @@
 </head>
 <body>
     <!-- Authentication Section (Visible until logged in) -->
-<div id="auth-section">
-    <header>
-        <h1>Welcome to Destination Search</h1>
-    </header>
-    <main>
-        <div id="auth-forms">
-            <!-- Registration Form -->
-            <div id="register-form">
-                <h2>Create Account</h2>
-                <input type="text" id="registerEmail" placeholder="Email">
-                <input type="text" id="registerUsername" placeholder="Username">
-                <input type="password" id="registerPassword" placeholder="Password">
-                <button id="registerButton">Register</button>
-                <!-- This will display the verification message after registration -->
-                <p id="verificationMessage" style="display:none;"></p>
+    <div id="auth-section">
+        <header>
+            <h1>Welcome to Destination Search</h1>
+        </header>
+        <main>
+            <div id="auth-forms">
+                <!-- Registration Form -->
+                <button id="nacButton">NAC (New Account Creation)</button>
+                <div id="register-form">
+                    <h2>Create Account</h2>
+                    <input type="text" id="registerEmail" placeholder="Email">
+                    <input type="text" id="registerUsername" placeholder="Username">
+                    <input type="password" id="registerPassword" placeholder="Password">
+                    <button id="registerButton">Register</button>
+                    <p id="registrationMessage" style="display:none;"></p>
+                    <!-- This will display the verification message after registration -->
+                    <p id="verificationMessage" style="display:none;"></p>
+                </div>
+                <!-- Login Form -->
+                <div id="login-form">
+                    <h2>Login</h2>
+                    <input type="text" id="loginEmail" placeholder="Email">
+                    <input type="password" id="loginPassword" placeholder="Password">
+                    <button id="loginButton">Login</button>
+                    <p id="loginMessage" style="display: none;"></p>
+                </div>
+                <!-- Password Update Form -->
+                <div id="update-password-form">
+                    <h2>Update Password</h2>
+                    <input type="password" id="currentPassword" placeholder="Current Password">
+                    <input type="password" id="newPassword" placeholder="New Password">
+                    <button id="updatePasswordButton">Update Password</button>
+                    <p id="updatePasswordMessage" style="display: none;"></p>
+
+                </div>
             </div>
-            <!-- Login Form -->
-            <div id="login-form">
-                <h2>Login</h2>
-                <input type="text" id="loginEmail" placeholder="Email">
-                <input type="password" id="loginPassword" placeholder="Password">
-                <button id="loginButton">Login</button>
-            </div>
-            <!-- Password Update Form -->
-            <div id="update-password-form">
-                <h2>Update Password</h2>
-                <input type="password" id="currentPassword" placeholder="Current Password">
-                <input type="password" id="newPassword" placeholder="New Password">
-                <button id="updatePasswordButton">Update Password</button>
-            </div>
+        </main>
+
+        <!-- About Section -->
+        <div id="aboutSection" style="margin-top: 50px; padding: 20px; text-align: center;">
+            <h2>About Us</h2>
+            <p>Welcome to Blake's application! Here, you can:</p>
+            <ul style="list-style-type: none; padding: 0;">
+                <li>💡 Search for destinations all around Europe.</li>
+                <li>📧 Create an account and login effortlessly.</li>
+                <li>🎉 Enjoy a user-friendly interface designed with you in mind.</li>
+            </ul>
         </div>
-    </main>
-<!-- About Section -->
-<div id="aboutSection" style="margin-top: 50px; padding: 20px; text-align: center;">
-    <h2>About Us</h2>
-    <p>Welcome to Blake's application! Here, you can:</p>
-    <ul style="list-style-type: none; padding: 0;">
-        <li>💡 Search for destinations all around Europe.</li>
-        <li>📧 Create an account and login effortlessly.</li>
-        <li>🎉 Enjoy a user-friendly interface designed with you in mind.</li>
-    </ul>
-</div>
 
-<!-- Policies Section -->
-<div id="policiesSection" style="margin-top: 30px; padding: 20px; text-align: center;">
-    <h3>Our Policies</h3>
-
-    <div class="policy-item">
-        <button class="policy-toggle" data-id="securityPrivacy">Security and Privacy Policy</button>
-        <div id="securityPrivacy" class="policy-content" style="display: none;">
-            <p>
-                Your security and privacy are our top priorities. We implement industry-standard encryption to protect your data and ensure your information is never shared without your consent. Our commitment includes compliance with GDPR, CCPA, and other global privacy standards.
-            </p>
+        <!-- Policies Section -->
+        <div id="policiesSection" style="margin-top: 30px; padding: 20px; text-align: center;">
+            <h3>Our Policies</h3>
+            <div class="policies">
+                <p><a href="#" class="policy-link" data-policy-key="security-privacy">Security and Privacy Policy</a></p>
+                <p><a href="#" class="policy-link" data-policy-key="acceptable-use">Acceptable Use Policy</a></p>
+                <p><a href="#" class="policy-link" data-policy-key="dmca-notice">DMCA Notice/Takedown Policy</a></p>
+            </div>
         </div>
     </div>
 
-    <div class="policy-item">
-        <button class="policy-toggle" data-id="acceptableUse">Acceptable Use Policy</button>
-        <div id="acceptableUse" class="policy-content" style="display: none;">
-            <p>
-                By using our platform, you agree to refrain from any activities that:
-                <ul>
-                    <li>Violate applicable laws or regulations.</li>
-                    <li>Infringe on the rights of others.</li>
-                    <li>Distribute malicious software or engage in harmful behavior.</li>
-                </ul>
-                We reserve the right to suspend accounts involved in violations of this policy.
-            </p>
-        </div>
+    <!-- Policy Content Section (Initially Hidden) -->
+    <div id="policy-content" style="display: none;">
+        <h1 id="policy-title"></h1>
+        <p id="policy-body"></p>
+        <button id="back-to-home">Back to Home</button>
     </div>
-
-    <div class="policy-item">
-        <button class="policy-toggle" data-id="dmcaNotice">DMCA Notice/Takedown Policy</button>
-        <div id="dmcaNotice" class="policy-content" style="display: none;">
-            <p>
-                If you believe content on our platform infringes on your copyright, please submit a DMCA takedown notice including:
-                <ul>
-                    <li>Your contact information.</li>
-                    <li>Details of the alleged infringement.</li>
-                    <li>A statement of good faith belief that the content is unauthorized.</li>
-                </ul>
-                Upon receiving a valid notice, we will promptly investigate and take necessary action.
-            </p>
-        </div>
-    </div>
-</div>
-
-
-</div>
 
     <!-- Main Application Section (Hidden Until Login) -->
-
     <div id="app-section" style="display: none;">
         <header>
             <h1>Search Destinations</h1>
-            
         </header>
 
         <main>
-            <!-- Add this button anywhere you'd like (e.g., in your main content section) -->
+            <!-- Back to Login button -->
             <button id="backToLoginButton">Back to Login</button>
 
             <div class="search-section">
                 <input type="text" id="searchBar" placeholder="Search by name, region, or country">
                 <button id="searchButton">Search</button>
             </div>
+
             <!-- Pagination Controls -->
             <div class="pagination-controls">
                 <select id="resultsPerPage">
@@ -125,6 +101,7 @@
                 <button id="previousPage" disabled>Previous</button>
                 <button id="nextPage">Next</button>
             </div>
+
             <div class="favorite-lists-section">
                 <h2>Your Favorite Lists</h2>
                 <ul id="favoritesList"></ul>

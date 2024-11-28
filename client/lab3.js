@@ -14,6 +14,11 @@ document.addEventListener("DOMContentLoaded", function () {
     const sortSelect = document.getElementById("sortSelect");
     const authSection = document.getElementById("auth-section");
     const appSection = document.getElementById("app-section");
+    const mainContent = document.getElementById("main-content");
+    const policyContent = document.getElementById("policy-content");
+    const policyTitle = document.getElementById("policy-title");
+    const policyBody = document.getElementById("policy-body");
+    const backToHomeButton = document.getElementById("back-to-home");
     
     // Get references to login and registration elements
     const loginEmail = document.getElementById("loginEmail");
@@ -56,6 +61,61 @@ document.addEventListener("DOMContentLoaded", function () {
         authSection.style.display = 'none';
         appSection.style.display = 'block';
     }
+
+    // Example of JavaScript to handle policy display
+    document.querySelectorAll('.policy-link').forEach(link => {
+    link.addEventListener('click', (e) => {
+        e.preventDefault();
+        const policyKey = e.target.getAttribute('data-policy-key');
+        showPolicy(policyKey);
+    });
+    });
+
+    document.getElementById('back-to-home').addEventListener('click', () => {
+        document.getElementById('policy-content').style.display = 'none';
+        document.getElementById('auth-section').style.display = 'block'; // Show main content again
+        document.getElementById('app-section').style.display = 'none';  // Hide app section if user is logged out
+    });
+// Function to show the policy content
+    function showPolicy(policyKey) {
+    // Here, you would fetch the policy content based on the policyKey (e.g., from a file or API)
+    let title = '';
+    let body = '';
+
+    switch (policyKey) {
+        case 'security-privacy':
+            title = 'Security and Privacy Policy';
+            body = 'This is the Security and Privacy Policy content...'; // You can replace this with actual content
+            break;
+        case 'acceptable-use':
+            title = 'Acceptable Use Policy';
+            body = 'This is the Acceptable Use Policy content...';
+            break;
+        case 'dmca-notice':
+            title = 'DMCA Notice/Takedown Policy';
+            body = 'This is the DMCA Notice/Takedown Policy content...';
+            break;
+        default:
+            title = 'Unknown Policy';
+            body = 'Policy content not available.';
+    }
+
+    // Update the policy content
+    document.getElementById('policy-title').textContent = title;
+    document.getElementById('policy-body').textContent = body;
+
+    // Show the policy content
+    document.getElementById('policy-content').style.display = 'block';
+    document.getElementById('auth-section').style.display = 'none';  // Hide main content
+    document.getElementById('app-section').style.display = 'none';   // Hide app section if user is logged out
+    }
+
+    // Back to Home button handler
+    backToHomeButton.addEventListener("click", () => {
+        policyContent.style.display = "none";
+        mainContent.style.display = "block";
+    });
+
 
     // Function to fetch destinations based on search query and page
     async function fetchDestinations(query, page = 1, resultsPerPage = 10, sortBy = "name") {
@@ -303,6 +363,9 @@ document.addEventListener("DOMContentLoaded", function () {
         const email = loginEmail.value.trim();
         const password = loginPassword.value.trim();
     
+        // Log to see the values of email and password being sent
+        console.log('Logging in with:', { email, password });
+    
         if (email && password) {
             try {
                 const response = await fetch(`${apiBaseUrl}/auth/login`, {
@@ -312,19 +375,32 @@ document.addEventListener("DOMContentLoaded", function () {
                     },
                     body: JSON.stringify({ email, password })
                 });
+    
                 const data = await response.json();
-                if (data.token) {
-                    localStorage.setItem("authToken", data.token);
-                    showAppSection();
+                
+                if (response.ok) {
+                    displayMessage('Login successful!', 'success', 'loginMessage');
+                    // Store the token or handle further actions (redirect, etc.)
                 } else {
-                    // Handle error, e.g., display message that email isn't verified
-                    alert(data.error);
+                    if (data.error) {
+                        if (data.error === 'Your email address is not verified. Please verify your email before logging in.') {
+                            displayMessage('Your email address is not verified. Please verify your email before logging in.', 'error', 'loginMessage');
+                        } else if (data.error === 'account-disabled') {
+                            displayMessage('Your account is disabled. Please contact administrator.', 'error', 'loginMessage');
+                        } else {
+                            displayMessage('Invalid email or password. Please try again.', 'error', 'loginMessage');
+                        }
+                    }
                 }
             } catch (error) {
-                console.error("Error logging in:", error);
+                console.error('Error logging in:', error);
+                displayMessage('Error logging in. Please try again later.', 'error', 'loginMessage');
             }
+        } else {
+            displayMessage('Please fill in both fields.', 'error', 'loginMessage');
         }
     });
+
     
 
     // Handle registration button click
@@ -333,8 +409,8 @@ document.addEventListener("DOMContentLoaded", function () {
         const email = registerEmail.value.trim();
         const password = registerPassword.value.trim();
         console.log({ username, email, password });  // Log the data to see if it's correct
-
-
+    
+        // Check if all fields are filled
         if (username && email && password) {
             try {
                 const response = await fetch(`${apiBaseUrl}/auth/register`, {
@@ -345,40 +421,104 @@ document.addEventListener("DOMContentLoaded", function () {
                     body: JSON.stringify({ username, email, password })
                 });
                 const data = await response.json();
-                if (data.message) {
-                    // Show message to verify email
-                    document.getElementById("verificationMessage").textContent = data.message;
-                    document.getElementById("verificationMessage").style.display = "block";
+    
+                if (response.ok) {
+                    // Handle successful registration (email verification message)
+                    if (data.message) {
+                        displayMessage(data.message, 'success', 'registrationMessage');
+                    }
+                } else {
+                    // Handle error responses
+                    if (data.error) {
+                        if (data.error === 'invalid-email') {
+                            displayMessage('Invalid email.', 'error', 'registrationMessage');
+                        } else if (data.error === 'account-exists') {
+                            displayMessage('Error: account already exists.', 'error', 'registrationMessage');
+                        } else {
+                            displayMessage('An unknown error occurred. Please try again.', 'error', 'registrationMessage');
+                        }
+                    }
                 }
             } catch (error) {
                 console.error("Error registering:", error);
+                displayMessage('Error registering user. Please try again later.', 'error', 'registrationMessage');
             }
+        } else {
+            displayMessage('Please fill in all fields.', 'error', 'registrationMessage');
+        }
+    });
+    document.getElementById('nacButton').addEventListener('click', () => {
+        // Toggle the visibility of the register form when NAC is clicked
+        const registerForm = document.getElementById('register-form');
+        const nacButton = document.getElementById('nacButton');
+        
+        // Check if the register form is currently hidden
+        if (registerForm.style.display === 'none') {
+            registerForm.style.display = 'block';  // Show the register form
+            nacButton.textContent = 'Hide Create Account';  // Change button text
+        } else {
+            registerForm.style.display = 'none';  // Hide the register form
+            nacButton.textContent = 'NAC (New Account Creation)';  // Reset button text
         }
     });
 
-    // Handle the password update (just for demonstration)
-    updatePasswordButton.addEventListener("click", async () => {
-        const currentPass = currentPassword.value;
-        const newPass = newPassword.value;
-        try {
-            const response = await fetch(`${apiBaseUrl}/auth/update-password`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${authToken}`,
-                },
-                body: JSON.stringify({ currentPassword: currentPass, newPassword: newPass }),
-            });
-            const data = await response.json();
-            if (data.success) {
-                alert("Password updated successfully!");
-            } else {
-                alert("Password update failed");
+/// Function to display messages
+function displayMessage(message, type, targetElementId) {
+    const messageElement = document.getElementById(targetElementId);
+    messageElement.style.display = 'block';
+    messageElement.textContent = message;
+
+    // Set different styles based on message type
+    if (type === 'success') {
+        messageElement.style.color = 'green';
+    } else if (type === 'error') {
+        messageElement.style.color = 'red';
+    }
+}
+
+   // Handle password update button click
+updatePasswordButton.addEventListener("click", async () => {
+    const currentPassword = currentPasswordInput.value.trim();
+    const newPassword = newPasswordInput.value.trim();
+    console.log({ currentPassword, newPassword });  // Log the data to see if it's correct
+
+    // Check if both current and new password fields are filled
+    if (currentPassword && newPassword) {
+        if (currentPassword === newPassword) {
+            // If current and new password are the same, display an error message
+            displayMessage('Error: new password must be different than old password', 'error', 'updatePasswordMessage');
+        } else {
+            try {
+                const response = await fetch(`${apiBaseUrl}/auth/update-password`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ currentPassword, newPassword })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Handle successful password update
+                    displayMessage('Password successfully updated', 'success', 'updatePasswordMessage');
+                } else {
+                    // Handle error responses (e.g., incorrect current password)
+                    if (data.error) {
+                        displayMessage('Error: Current password is incorrect', 'error', 'updatePasswordMessage');
+                    } else {
+                        displayMessage('An unknown error occurred. Please try again.', 'error', 'updatePasswordMessage');
+                    }
+                }
+            } catch (error) {
+                console.error("Error updating password:", error);
+                displayMessage('Error updating password. Please try again later.', 'error', 'updatePasswordMessage');
             }
-        } catch (error) {
-            console.error("Error updating password:", error);
         }
-    });
+    } else {
+        displayMessage('Please fill in both the current and new passwords.', 'error', 'updatePasswordMessage');
+    }
+});
 
     // Initialize the favorite lists display for logged-in users
     displayFavoriteLists();

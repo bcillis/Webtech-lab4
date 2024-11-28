@@ -69,29 +69,41 @@ const User = mongoose.models.User || mongoose.model('User', userSchema);
 
 app.post('/auth/register', async (req, res) => {
     const { email, password, username } = req.body;
+
+    // Ensure all fields are provided
     if (!email || !password || !username) {
         return res.status(400).json({ error: 'All fields are required' });
     }
 
     try {
+        // Check if the email is already taken
         const existingUser = await User.findOne({ email });
         if (existingUser) {
-            return res.status(400).json({ error: 'User already exists' });
+            return res.status(400).json({ error: 'account-exists' });
         }
 
-        const verificationToken = crypto.randomBytes(32).toString('hex'); // Generate a random token
+        
+        const emailRegex = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,6}$/;
+        if (!emailRegex.test(email)) {
+            return res.status(400).json({ error: 'invalid-email' });
+        }
 
+        // Generate a verification token
+        const verificationToken = crypto.randomBytes(32).toString('hex');
+
+        // Create a new user
         const user = new User({
             email,
             username,
             password,
             verificationToken,
-            isVerified: false // Initially, the user is not verified
+            verified: false, // Initially, the user is not verified
         });
 
+        // Save the user to the database
         await user.save();
 
-        // Set up nodemailer
+        // Set up Nodemailer to send the verification email
         const transporter = nodemailer.createTransport({
             service: 'Gmail',
             auth: {
@@ -101,7 +113,6 @@ app.post('/auth/register', async (req, res) => {
         });
 
         const verificationUrl = `http://localhost:3001/auth/verify-email?token=${verificationToken}`;
-
         const mailOptions = {
             from: process.env.EMAIL_USER,
             to: email,
@@ -109,11 +120,14 @@ app.post('/auth/register', async (req, res) => {
             html: `<p>Click <a href="${verificationUrl}">here</a> to verify your email.</p>`,
         };
 
+        // Send verification email
         await transporter.sendMail(mailOptions);
 
+        // Respond with a success message
         res.status(201).json({ message: 'User registered. Please verify your email.' });
 
     } catch (error) {
+        console.error('Error registering user:', error);
         res.status(500).json({ error: 'Error registering user' });
     }
 });
@@ -123,6 +137,8 @@ app.post('/auth/register', async (req, res) => {
 // Login Route
 app.post('/auth/login', async (req, res) => {
     const { email, password } = req.body;
+
+    // Validate that both email and password are provided
     if (!email || !password) {
         return res.status(400).json({ error: 'Email and password are required' });
     }
@@ -130,24 +146,30 @@ app.post('/auth/login', async (req, res) => {
     try {
         const user = await User.findOne({ email });
         if (!user) {
-            return res.status(400).json({ error: 'User not found' });
+            return res.status(404).json({ error: 'Invalid email or password' });
         }
 
+        // Check if the user's email is verified
         if (!user.verified) {
-            return res.status(400).json({ error: 'Please verify your email first' });
+            return res.status(400).json({ error: 'Your email address is not verified. Please verify your email before logging in.' });
+        }
+        if (user.disabled) {
+            return res.status(400).json({ error: 'account-disabled.' });
         }
 
-        const isMatch = await bcrypt.compare(password, user.password);
+        // Compare the provided password with the stored password
+        const isMatch = await user.comparePassword(password);
         if (!isMatch) {
-            return res.status(400).json({ error: 'Invalid password' });
+            return res.status(400).json({ error: 'Invalid email or password' });
         }
 
-        // Generate token and send response
-        const token = jwt.sign({ id: user._id }, 'your-secret-key', { expiresIn: '1h' });
-        res.json({ token });
+        // Generate a token and send a successful response
+        const token = jwt.sign({ userId: user._id }, process.env.JWT_SECRET, { expiresIn: '1h' });
+        res.status(200).json({ message: 'Login successful', token });
 
     } catch (error) {
-        res.status(500).json({ error: 'Error logging in' });
+        console.error('Error during login:', error);
+        res.status(500).json({ error: 'Error logging in. Please try again later.' });
     }
 });
 
@@ -155,30 +177,29 @@ app.post('/auth/login', async (req, res) => {
 //verify email
 app.get('/auth/verify-email', async (req, res) => {
     const { token } = req.query;
-    if (!token) {
-        return res.status(400).json({ error: 'Verification token is required' });
-    }
 
     try {
+        // Find the user by the verification token
         const user = await User.findOne({ verificationToken: token });
         if (!user) {
-            return res.status(400).json({ error: 'Invalid or expired token' });
+            return res.status(400).json({ error: 'Invalid or expired verification token' });
         }
 
+        // Mark the user as verified
         user.verified = true;
-        user.verificationToken = null;  // Clear the token after verification
+        user.verificationToken = null; // Remove the verification token after successful verification
         await user.save();
 
-        res.status(200).json({ message: 'Email verified successfully. You can now log in.' });
-
+        res.status(200).json({ message: 'Your email has been successfully verified. You can now log in.' });
     } catch (error) {
+        console.error('Error verifying email:', error);
         res.status(500).json({ error: 'Error verifying email' });
     }
 });
 
   
 
-// Update Password 
+// Update Password
 app.put('/auth/update-password', async (req, res) => {
     const { email, oldPassword, newPassword } = req.body;
 
@@ -205,6 +226,12 @@ app.put('/auth/update-password', async (req, res) => {
         if (!isMatch) {
             console.error('Invalid old password for user:', email);
             return res.status(401).json({ error: 'Invalid email or password' });
+        }
+
+        // Check if the new password is the same as the old one
+        if (oldPassword === newPassword) {
+            console.error('New password cannot be the same as the old password');
+            return res.status(400).json({ error: 'New password must be different than the old password' });
         }
 
         console.log('Old password matched. Updating password...');
