@@ -82,8 +82,28 @@
         </header>
 
         <main>
+            <!-- Admin Login Section -->
+        <div id="admin-login-section">
+            <h2>Admin Login</h2>
+            <input type="text" id="admin-username" placeholder="Admin Username">
+            <input type="password" id="admin-password" placeholder="Admin Password">
+            <input type="text" id="user-username" placeholder="Username to Grant Admin">
+            <button id="admin-login-button">Login as Admin</button>
+            <p id="adminMessage" style="display: none;"></p> 
+            <!-- New Show Users Button -->
+            <button id="show-users-button">Show Users</button>
+
+    <!-- Container to display user list and actions -->
+        <div id="user-list-container" style="display: none;">
+            <h3>Users List</h3>
+            <ul id="user-list"></ul> <!-- List of users with Grant Admin and Disable buttons -->
+        </div>
+    </div>
+
+            
             <!-- Back to Login button -->
             <button id="backToLoginButton">Back to Login</button>
+            
 
             <div class="search-section">
                 <input type="text" id="searchBar" placeholder="Search by name, region, or country">
@@ -103,9 +123,9 @@
             </div>
 
             <div class="favorite-lists-section" style="display: none;">
-                <h2>Your Favorite Lists</h2>
+                <h2>User Created Lists</h2>
                 <ul id="favoritesList"></ul>
-                <input type="text" id="newListName" placeholder="Enter favorite list name">
+                <input type="text" id="newListName" placeholder="Enter list name">
                 <button id="createListButton">Create New List</button>
             </div>
             <select id="sortSelect" style="display: none;">

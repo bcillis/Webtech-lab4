@@ -1,6 +1,4 @@
 document.addEventListener("DOMContentLoaded", function () {
-    // Initialize map with OpenStreetMap
-    
     // Get references to DOM elements
     const searchBar = document.getElementById("searchBar");
     const searchButton = document.getElementById("searchButton");
@@ -9,16 +7,19 @@ document.addEventListener("DOMContentLoaded", function () {
     const newListNameInput = document.getElementById("newListName");
     const createListButton = document.getElementById("createListButton");
     const resultsPerPageSelect = document.getElementById("resultsPerPage");
-    const paginationPrevButton = document.getElementById("previousPage");
-    const paginationNextButton = document.getElementById("nextPage");
     const sortSelect = document.getElementById("sortSelect");
     const authSection = document.getElementById("auth-section");
     const appSection = document.getElementById("app-section");
     const mainContent = document.getElementById("main-content");
     const policyContent = document.getElementById("policy-content");
-    const policyTitle = document.getElementById("policy-title");
-    const policyBody = document.getElementById("policy-body");
     const backToHomeButton = document.getElementById("back-to-home");
+    const adminUsernameField = document.getElementById("admin-username");
+    const adminPasswordField = document.getElementById("admin-password");
+    const adminLoginButton = document.getElementById("admin-login-button");
+    const userUsernameField = document.getElementById("user-username");
+    const showUsersButton = document.getElementById("show-users-button");
+    const userListContainer = document.getElementById("user-list-container");
+    const userList = document.getElementById("user-list");
     
     // Get references to login and registration elements
     const loginEmail = document.getElementById("loginEmail");
@@ -29,15 +30,11 @@ document.addEventListener("DOMContentLoaded", function () {
     const loginButton = document.getElementById("loginButton");
     const registerButton = document.getElementById("registerButton");
     const updatePasswordButton = document.getElementById("updatePasswordButton");
-    const currentPassword = document.getElementById("currentPassword");
-    const newPassword = document.getElementById("newPassword");
     const backToLoginButton = document.getElementById("backToLoginButton");
 
     backToLoginButton.addEventListener("click", () => {
         showAuthSection();
     });
-
-
 
     let currentPage = 1;
     let resultsPerPage = 10;
@@ -85,7 +82,7 @@ document.addEventListener("DOMContentLoaded", function () {
     switch (policyKey) {
         case 'security-privacy':
             title = 'Security and Privacy Policy';
-            body = 'This is the Security and Privacy Policy content...'; // You can replace this with actual content
+            body = 'This is the Security and Privacy Policy content...'; 
             break;
         case 'acceptable-use':
             title = 'Acceptable Use Policy';
@@ -380,6 +377,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 
                 if (response.ok) {
                     displayMessage('Login successful!', 'success', 'loginMessage');
+                    document.getElementById("auth-section").style.display = "none"; // Hide the login form
+                    document.getElementById("app-section").style.display = "block";
                     // Store the token or handle further actions (redirect, etc.)
                 } else {
                     if (data.error) {
@@ -462,9 +461,17 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
-/// Function to display messages
+// Function to display messages
 function displayMessage(message, type, targetElementId) {
     const messageElement = document.getElementById(targetElementId);
+
+    // Check if messageElement exists
+    if (!messageElement) {
+        console.error(`Element with ID ${targetElementId} not found.`);
+        return;
+    }
+
+    // Display the message
     messageElement.style.display = 'block';
     messageElement.textContent = message;
 
@@ -475,6 +482,7 @@ function displayMessage(message, type, targetElementId) {
         messageElement.style.color = 'red';
     }
 }
+
 
    // Handle password update button click
 updatePasswordButton.addEventListener("click", async () => {
@@ -519,6 +527,149 @@ updatePasswordButton.addEventListener("click", async () => {
         displayMessage('Please fill in both the current and new passwords.', 'error', 'updatePasswordMessage');
     }
 });
+adminLoginButton.addEventListener("click", async () => {
+    const adminUsername = adminUsernameField.value.trim();
+    const adminPassword = adminPasswordField.value.trim();
+    const userUsername = userUsernameField.value.trim(); // Get the username to grant admin rights
+
+    // Check if admin credentials are correct
+    if (adminUsername === "admin1" && adminPassword === "pass1") {
+        try {
+            // Fetch user by username
+            const response = await fetch(`${apiBaseUrl}/auth/grant-admin`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${authToken}` // assuming authToken exists for the logged-in user
+                },
+                body: JSON.stringify({ username: userUsername }) // Send the username to be granted admin
+            });
+
+            const data = await response.json();
+            if (response.ok) {
+                displayMessage('Admin rights granted successfully!', 'success', 'adminMessage');
+            } else {
+                displayMessage(data.error || 'Failed to grant admin rights. User not found.', 'error', 'adminMessage');
+            }
+        } catch (error) {
+            console.error("Error granting admin rights:", error);
+            displayMessage('Error granting admin rights. Please try again later.', 'error', 'adminMessage');
+        }
+    } else {
+        displayMessage('Incorrect admin username or password.', 'error', 'adminMessage');
+    }
+});
+// Show Users button event listener
+showUsersButton.addEventListener("click", async () => {
+    try {
+        // Fetch the list of users (can be done by querying the backend)
+        const response = await fetch(`${apiBaseUrl}/auth/get-users`, {
+            method: "GET",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${authToken}` // Ensure the logged-in user is authenticated
+            }
+        });
+
+        const data = await response.json();
+        if (response.ok) {
+            // Clear any existing user list items
+            userList.innerHTML = '';
+            // Display users in the list
+            data.users.forEach(user => {
+                const listItem = document.createElement("li");
+                listItem.textContent = user.username;
+
+                // Add Grant Admin and Disable buttons
+                if (user.isAdmin) {
+                    // Only show action buttons if current user is an admin
+                    const grantAdminButton = document.createElement("button");
+                    grantAdminButton.textContent = "Grant Admin";
+                    grantAdminButton.disabled = true; // Don't allow granting admin rights to an already admin user
+
+                    const disableButton = document.createElement("button");
+                    disableButton.textContent = "Disable";
+                    disableButton.addEventListener("click", () => disableUser(user.username));
+
+                    listItem.appendChild(grantAdminButton);
+                    listItem.appendChild(disableButton);
+                } else {
+                    const grantAdminButton = document.createElement("button");
+                    grantAdminButton.textContent = "Grant Admin";
+                    grantAdminButton.addEventListener("click", () => grantAdmin(user.username));
+
+                    const disableButton = document.createElement("button");
+                    disableButton.textContent = "Disable";
+                    disableButton.addEventListener("click", () => disableUser(user.username));
+
+                    listItem.appendChild(grantAdminButton);
+                    listItem.appendChild(disableButton);
+                }
+
+                userList.appendChild(listItem);
+            });
+
+            userListContainer.style.display = 'block'; // Show the user list
+        } else {
+            displayMessage(data.error || 'Error fetching users. Please try again later.', 'error', 'adminMessage');
+        }
+    } catch (error) {
+        console.error("Error fetching users:", error);
+        displayMessage('Error fetching users. Please try again later.', 'error', 'adminMessage');
+    }
+});
+// Function to grant admin rights
+async function grantAdmin(username) {
+    try {
+        const response = await fetch(`${apiBaseUrl}/auth/grant-admin`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${authToken}` // assuming the admin is logged in
+            },
+            body: JSON.stringify({ username }) // Send the username to grant admin
+        });
+
+        const data = await response.json();
+        if (response.ok) {
+            displayMessage('Admin rights granted successfully!', 'success', 'adminMessage');
+        } else {
+            displayMessage(data.error || 'Failed to grant admin rights. User not found.', 'error', 'adminMessage');
+        }
+    } catch (error) {
+        console.error("Error granting admin rights:", error);
+        displayMessage('Error granting admin rights. Please try again later.', 'error', 'adminMessage');
+    }
+}
+
+// Function to disable a user
+async function disableUser(username) {
+    try {
+        const response = await fetch(`${apiBaseUrl}/auth/disable-user`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${authToken}` // assuming the admin is logged in
+            },
+            body: JSON.stringify({ username }) // Send the username to disable
+        });
+
+        const data = await response.json();
+        if (response.ok) {
+            displayMessage('User disabled successfully!', 'success', 'adminMessage');
+        } else {
+            displayMessage(data.error || 'Failed to disable user. User not found.', 'error', 'adminMessage');
+        }
+    } catch (error) {
+        console.error("Error disabling user:", error);
+        displayMessage('Error disabling user. Please try again later.', 'error', 'adminMessage');
+    }
+}
+
+
+
+
+
 
     // Initialize the favorite lists display for logged-in users
     displayFavoriteLists();

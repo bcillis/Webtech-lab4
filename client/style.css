@@ -113,3 +113,22 @@ header h1 {
 #register-form {
   display: none;
 }
+#admin-section {
+  margin-top: 20px;
+  text-align: left;
+}
+
+#admin-section input {
+  display: block;
+
+  padding: 10px;
+  width: 10%;
+}
+
+#admin-section button {
+  padding: 10px 20px;
+  background-color: #007bff;
+  color: #fff;
+  border: none;
+  cursor: pointer;
+}

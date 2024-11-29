@@ -9,11 +9,10 @@ const userRoutes = require('./user');
 const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
-const router = express.Router();
 const crypto = require('crypto');
 const nodemailer = require('nodemailer');
-const JWT_SECRET = "your_jwt_secret";
-
+const rateLimit = require('express-rate-limit');
+const bodyParser = require('body-parser');
 
 app.use(cors({
     "origin": "*",
@@ -23,9 +22,6 @@ app.use(cors({
     "credentials": true
 }));
 
-
-const rateLimit = require('express-rate-limit');
-const bodyParser = require('body-parser');
 app.use(express.json());
 
 app.use(bodyParser.json({ limit: '1mb' })); // Limit body size
@@ -34,36 +30,19 @@ app.use(bodyParser.json({ limit: '1mb' })); // Limit body size
     windowMs: 15 * 60 * 1000,
     max: 100
 });
-
 // Connect to MongoDB
 mongoose.connect('mongodb://localhost:27017/yourDatabaseName', { useNewUrlParser: true, useUnifiedTopology: true })
     .then(() => console.log('Connected to MongoDB'))
     .catch((err) => console.error('Error connecting to MongoDB', err));
 
-
-
-
-
 //User Schema Stuff
-const { Schema, model } = mongoose;
+const { Schema } = mongoose;
 
 const userSchema = new Schema({
     email: { type: String, required: true, unique: true },
     username: { type: String, required: true },
     password: { type: String, required: true }
 });
-
-// Hash password before saving
-userSchema.pre('save', async function (next) {
-    if (!this.isModified('password')) return next();
-    this.password = await bcrypt.hash(this.password, 10);
-    next();
-});
-
-// Method to compare passwords
-userSchema.methods.comparePassword = async function (password) {
-    return bcrypt.compare(password, this.password);
-};
 
 const User = mongoose.models.User || mongoose.model('User', userSchema);
 
@@ -82,7 +61,6 @@ app.post('/auth/register', async (req, res) => {
             return res.status(400).json({ error: 'account-exists' });
         }
 
-        
         const emailRegex = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,6}$/;
         if (!emailRegex.test(email)) {
             return res.status(400).json({ error: 'invalid-email' });
@@ -131,9 +109,6 @@ app.post('/auth/register', async (req, res) => {
         res.status(500).json({ error: 'Error registering user' });
     }
 });
-
-
-
 // Login Route
 app.post('/auth/login', async (req, res) => {
     const { email, password } = req.body;
@@ -154,7 +129,7 @@ app.post('/auth/login', async (req, res) => {
             return res.status(400).json({ error: 'Your email address is not verified. Please verify your email before logging in.' });
         }
         if (user.disabled) {
-            return res.status(400).json({ error: 'account-disabled.' });
+            return res.status(400).json({ error: 'account-disabled' });
         }
 
         // Compare the provided password with the stored password
@@ -172,8 +147,6 @@ app.post('/auth/login', async (req, res) => {
         res.status(500).json({ error: 'Error logging in. Please try again later.' });
     }
 });
-
-
 //verify email
 app.get('/auth/verify-email', async (req, res) => {
     const { token } = req.query;
@@ -196,9 +169,6 @@ app.get('/auth/verify-email', async (req, res) => {
         res.status(500).json({ error: 'Error verifying email' });
     }
 });
-
-  
-
 // Update Password
 app.put('/auth/update-password', async (req, res) => {
     const { email, oldPassword, newPassword } = req.body;
@@ -249,62 +219,15 @@ app.put('/auth/update-password', async (req, res) => {
     }
 });
 
-
-
-
-// Middleware to validate the JWT token
-function authenticateToken(req, res, next) {
-    const token = req.header("Authorization")?.replace("Bearer ", "");
-
-    if (!token) {
-        return res.status(401).json({ error: "Authorization token is required" });
-    }
-
-    jwt.verify(token, process.env.JWT_SECRET, (err, user) => {
-        if (err) {
-            return res.status(403).json({ error: "Invalid or expired token" });
-        }
-        req.user = user; // Attach the decoded user data to the request
-        next();
-    });
-}
-
-
-
-
-
-
-
-
-
-
 app.use('/api/users', userRoutes);
 
 app.listen(3001, () => console.log('Server running on http://localhost:3001'));
 
  app.use(limiter);
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // Array for storing the data from the CSV file by ID number
 let destinationsData = [];
 const destinationLists = {};
-const savedLists = {}; // Define savedLists globally
-
 
 // Load and parse the CSV file
 function loadDestinationsData() { //                                                                     Function for loading the CSV file, parsing it, and storing it in the destinationsData array
@@ -352,7 +275,6 @@ function loadDestinationsData() { //                                            
 }
 // Load CSV data when the server starts
 loadDestinationsData(); // Call with the default file name
-
 
 app.get('/destination/:id', (req, res) => { // API route to get destination by ID
     const destinationId = parseInt(req.params.id, 10);
@@ -416,7 +338,7 @@ app.get('/destination/coordinates/:id', (req, res) => { // API route to get coor
 
 
 
-app.get('/countries', (req, res) => { //                                                                          app.get to get all available country names from the CSV file
+app.get('/countries', (res) => { //                                                                          app.get to get all available country names from the CSV file
     // Extract all unique country names from the destinationsData array
     const countries = [...new Set(destinationsData.map(destination => destination.Country))];
 
@@ -449,10 +371,6 @@ function levenshtein(a, b) {
     return tmp[alen][blen];
 }
 
-
-
-
-
 function includesText(destination, query) {
     const maxDistance = 2; // Allow up to 2 mistakes
 
@@ -467,8 +385,6 @@ function includesText(destination, query) {
         levenshtein(countryName, query.toLowerCase()) <= maxDistance
     );
 }
-
-
   app.get('/search', (req, res) => {
     const { query, n, offset } = req.query;
     const limit = n ? parseInt(n, 10) : 10;
@@ -487,9 +403,6 @@ function includesText(destination, query) {
 
     res.json(results);
 });
-
-
-
 app.post('/list', (req, res) => { //                                                                                           app.post to create a new list of destinations
     const { listName } = req.body;
 
@@ -509,9 +422,6 @@ app.post('/list', (req, res) => { //                                            
     // Respond with a success message
     res.json({ message: `List '${listName}' created successfully.` });
 });
-
-
-
 app.put('/list/:listName/destinations', (req, res) => { //                                                                    app.put to save a list of destination IDs to an existing list
     const { listName } = req.params;
     const { destinationIds } = req.body;
@@ -535,7 +445,6 @@ app.put('/list/:listName/destinations', (req, res) => { //                      
     res.status(200).json({ message: `Destination IDs added to list '${listName}'.`, list: destinationLists[listName] });
 });
 
-
 app.get('/list/:listName/destinations', (req, res) => { //                                                                  app.get to get all destination IDs in a specific list
     const { listName } = req.params;
 
@@ -556,7 +465,6 @@ app.get('/list/:listName/destinations', (req, res) => { //                      
     res.json(destinationDetails);
 });
 
-
 app.post('/list/:listName/destinations', (req, res) => { //                                                                        app.post to add destination IDs to an existing list
     const { listName } = req.params;
     const { destinationIds } = req.body;
@@ -570,8 +478,6 @@ app.post('/list/:listName/destinations', (req, res) => { //                     
     destinationLists[listName].push(...destinationIds);
     res.json({ message: `Destination IDs added to list '${listName}'.` });
 });
-
-
 
 app.delete('/list/:listName', (req, res) => {//                                                                             app.delete to delete a list of destinations
     const { listName } = req.params;
@@ -592,8 +498,6 @@ app.delete('/list/:listName', (req, res) => {//                                 
     // Respond with a success message
     res.json({ message: `List '${listName}' deleted successfully.` });
 });
-
-
 app.get('/list/:listName/ids', (req, res) => { //                                                                       app.get to get all destination IDs in a specific list
     const { listName } = req.params;
 
@@ -608,9 +512,6 @@ app.get('/list/:listName/ids', (req, res) => { //                               
     // Respond with the list of destination IDs
     res.json({ listName: listName, destinationIds: destinationIds });
 });
-
-
-
 
 let favoriteLists = [];
 
@@ -677,7 +578,70 @@ app.get('/favorites/:listId', (req, res) => {
             res.status(500).json({ error: 'Failed to fetch destination details' });
         });
 });
+// Get all users (for the admin to manage)
+app.get('/auth/get-users', async (req, res) => {
+    try {
+        const users = await User.find({}, 'username isAdmin disabled'); // Fetch only username, isAdmin, and disabled fields
+        res.json({ users });
+    } catch (error) {
+        console.error("Error fetching users:", error);
+        res.status(500).json({ error: 'Error fetching users' });
+    }
+});
 
+// Grant admin rights to a user
+app.post('/auth/grant-admin', async (req, res) => {
+    const { username } = req.body;
+
+    if (!username) {
+        return res.status(400).json({ error: 'Username is required' });
+    }
+
+    try {
+        // Find the user by username
+        const user = await User.findOne({ username });
+
+        if (!user) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+
+        // Grant admin rights
+        user.isAdmin = true;
+        await user.save();
+
+        res.status(200).json({ message: 'Admin rights granted successfully' });
+    } catch (error) {
+        console.error("Error granting admin rights:", error);
+        res.status(500).json({ error: 'Error granting admin rights' });
+    }
+});
+
+// Disable a user
+app.post('/auth/disable-user', async (req, res) => {
+    const { username } = req.body;
+
+    if (!username) {
+        return res.status(400).json({ error: 'Username is required' });
+    }
+
+    try {
+        // Find the user by username
+        const user = await User.findOne({ username });
+
+        if (!user) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+
+        // Disable the user
+        user.disabled = true;
+        await user.save();
+
+        res.status(200).json({ message: 'User disabled successfully' });
+    } catch (error) {
+        console.error("Error disabling user:", error);
+        res.status(500).json({ error: 'Error disabling user' });
+    }
+});
 
 
 

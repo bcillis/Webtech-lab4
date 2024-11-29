@@ -28,7 +28,10 @@ verified: {
   verificationToken: {
     type: String,
   },
-  
+  isAdmin: { // New field to track if a user is an admin
+    type: Boolean,
+    default: false, // Default is false (not an admin)
+  },
 });
 // Before saving the user, hash the password
 userSchema.pre('save', async function(next) {
