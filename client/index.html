@@ -74,12 +74,44 @@
         <p id="policy-body"></p>
         <button id="back-to-home">Back to Home</button>
     </div>
+    <header>
+        <h1>Search Destinations</h1>
+    </header>
+    <div class="search-section">
+        <input type="text" id="searchBar" placeholder="Search by name, region, or country">
+        <button id="searchButton">Search</button>
+    </div>
 
+    <!-- Pagination Controls -->
+    <div class="pagination-controls" style="display: none;">
+        <select id="resultsPerPage">
+            <option value="5">5 results per page</option>
+            <option value="10">10 results per page</option>
+            <option value="20">20 results per page</option>
+            <option value="50">50 results per page</option>
+        </select>
+        <button id="previousPage" disabled>Previous</button>
+        <button id="nextPage">Next</button>
+    </div>
+
+    <div class="favorite-lists-section">
+        <h2>User Created Lists</h2>
+        <ul id="favoritesList"></ul>
+        <input type="text" id="newListName" placeholder="Enter list name" style="display: none;">
+        <button id="createListButton" style="display: none;">Create New List</button>
+    </div>
+    <select id="sortSelect" style="display: none;">
+        <option value="name">Sort by Name</option>
+        <option value="region">Sort by Region</option>
+        <option value="country">Sort by Country</option>
+    </select>
+
+    <div class="results-section">
+        <h2>Search Results</h2>
+        <ul id="results"></ul>
+    </div>
     <!-- Main Application Section (Hidden Until Login) -->
     <div id="app-section" style="display: none;">
-        <header>
-            <h1>Search Destinations</h1>
-        </header>
 
         <main>
             <!-- Admin Login Section -->
@@ -105,39 +137,7 @@
             <button id="backToLoginButton">Back to Login</button>
             
 
-            <div class="search-section">
-                <input type="text" id="searchBar" placeholder="Search by name, region, or country">
-                <button id="searchButton">Search</button>
-            </div>
-
-            <!-- Pagination Controls -->
-            <div class="pagination-controls" style="display: none;">
-                <select id="resultsPerPage">
-                    <option value="5">5 results per page</option>
-                    <option value="10">10 results per page</option>
-                    <option value="20">20 results per page</option>
-                    <option value="50">50 results per page</option>
-                </select>
-                <button id="previousPage" disabled>Previous</button>
-                <button id="nextPage">Next</button>
-            </div>
-
-            <div class="favorite-lists-section" style="display: none;">
-                <h2>User Created Lists</h2>
-                <ul id="favoritesList"></ul>
-                <input type="text" id="newListName" placeholder="Enter list name">
-                <button id="createListButton">Create New List</button>
-            </div>
-            <select id="sortSelect" style="display: none;">
-                <option value="name">Sort by Name</option>
-                <option value="region">Sort by Region</option>
-                <option value="country">Sort by Country</option>
-            </select>
-
-            <div class="results-section">
-                <h2>Search Results</h2>
-                <ul id="results"></ul>
-            </div>
+            
         </main>
     </div>
 
