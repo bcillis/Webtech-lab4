@@ -20,6 +20,8 @@ document.addEventListener("DOMContentLoaded", function () {
     const showUsersButton = document.getElementById("showUsersButton");
     const userListContainer = document.getElementById("user-list-container");
     const userList = document.getElementById("userList");
+    const submitReviewButton = document.getElementById("submitReviewButton");
+    
     
     // Get references to login and registration elements
     const loginEmail = document.getElementById("loginEmail");
@@ -52,15 +54,15 @@ document.addEventListener("DOMContentLoaded", function () {
     function showAuthSection() {
         authSection.style.display = 'block';
         appSection.style.display = 'none';
-        createListButton.style.display = 'none';
-        newListName.style.display = 'none';
+        
+
     }
 
     function showAppSection() {
         authSection.style.display = 'none';
         appSection.style.display = 'block';
-        createListButton.style.display = 'block';
-        newListName.style.display = 'block';
+        
+
     }
 
     // Example of JavaScript to handle policy display
@@ -72,12 +74,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
     });
 
-    // Event listener for "Back to Home" button
-document.getElementById('back-to-home').addEventListener('click', () => {
-    // Remove the authToken from localStorage
-    localStorage.removeItem("authToken");
-    showAuthSection();
-});
+
 // Function to show the policy content
     function showPolicy(policyKey) {
     
@@ -359,6 +356,7 @@ async function displayFavoriteLists() {
                 "Authorization": `Bearer ${authToken}`,
             },
         });
+
         let favoriteLists = await response.json();
 
         // Sort lists by lastModified in descending order
@@ -373,12 +371,12 @@ async function displayFavoriteLists() {
         favoriteLists.forEach((list) => {
             const listItem = document.createElement("li");
 
-            // Add the number of destinations to the list display
             const numberOfDestinations = list.destinations ? list.destinations.length : 0;
 
+            // Build the list item content
             listItem.innerHTML = `
                 <strong>${list.name}</strong> 
-                (Rating: ${list.rating}, Created by: ${list.creator})<br>
+                (Rating: ${list.rating.toFixed(1)}, Created by: ${list.creator})<br>
                 Last Modified: ${new Date(list.lastModified).toLocaleString()}<br>
                 Number of Destinations: ${numberOfDestinations}<br>
                 ${list.description ? `<em>${list.description}</em><br>` : ""}
@@ -388,11 +386,32 @@ async function displayFavoriteLists() {
             const deleteButton = document.createElement("button");
             deleteButton.textContent = "Delete";
             deleteButton.addEventListener("click", () => deleteList(list.id));
-
             listItem.appendChild(deleteButton);
 
             // Add click event for displaying destinations in the list
             listItem.addEventListener("click", () => displayDestinationsInList(list.id));
+
+            // Add reviews section
+            const reviewsContainer = document.createElement("div");
+            reviewsContainer.classList.add("reviews-container");
+
+            if (list.reviews && list.reviews.length > 0) {
+                reviewsContainer.innerHTML = "<h4>Reviews:</h4>";
+                list.reviews.forEach((review) => {
+                    const reviewItem = document.createElement("div");
+                    reviewItem.classList.add("review-item");
+                    reviewItem.innerHTML = `
+                        <strong>${review.username}</strong> (Rating: ${review.rating}/5)<br>
+                        <em>${review.comment}</em><br>
+                        Reviewed on: ${new Date(review.date).toLocaleString()}
+                    `;
+                    reviewsContainer.appendChild(reviewItem);
+                });
+            } else {
+                reviewsContainer.innerHTML = "<p>No reviews yet.</p>";
+            }
+
+            listItem.appendChild(reviewsContainer);
 
             favoritesList.appendChild(listItem);
         });
@@ -400,6 +419,7 @@ async function displayFavoriteLists() {
         console.error("Error fetching favorite lists:", error);
     }
 }
+
 
 
 
@@ -495,6 +515,53 @@ async function displayDestinationsInList(listId) {
         console.error("Error fetching favorite list destinations:", error);
     }
 }
+submitReviewButton.addEventListener("click", async () => {
+    const listName = document.getElementById("reviewListName").value.trim();
+    const username = document.getElementById("reviewUsername").value.trim();
+    const rating = parseInt(document.getElementById("reviewRating").value, 10);
+    const comment = document.getElementById("reviewComment").value.trim();
+
+    if (!listName || !username || !rating || !comment) {
+        alert("All fields are required!");
+        return;
+    }
+
+    if (rating < 1 || rating > 5) {
+        alert("Rating must be between 1 and 5.");
+        return;
+    }
+
+    try {
+        const listResponse = await fetch(`${apiBaseUrl}/favorites`);
+        const lists = await listResponse.json();
+        const list = lists.find((l) => l.name === listName);
+
+        if (!list) {
+            alert("List not found!");
+            return;
+        }
+
+        const response = await fetch(`${apiBaseUrl}/favorites/${list.id}/review`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${authToken}`,
+            },
+            body: JSON.stringify({ username, rating, comment }),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            alert(`Error: ${errorData.error}`);
+            return;
+        }
+
+        alert("Review submitted successfully!");
+        displayFavoriteLists(); // Refresh lists to show updated reviews
+    } catch (error) {
+        console.error("Error submitting review:", error);
+    }
+});
 
 
     // Event listener for adding destination to favorite list

@@ -710,6 +710,36 @@ app.post('/auth/enable-user', async (req, res) => {
         res.status(500).json({ error: 'Error disabling user' });
     }
 });
+app.post('/favorites/:id/review', (req, res) => {
+    const { id } = req.params;
+    const { username, comment, rating } = req.body;
+
+    if (!username || !rating || !comment) {
+        return res.status(400).json({ error: 'Username, rating, and comment are required' });
+    }
+
+    if (rating < 1 || rating > 5) {
+        return res.status(400).json({ error: 'Rating must be between 1 and 5' });
+    }
+
+    const list = favoriteLists.find((list) => list.id === parseInt(id, 10));
+    if (!list) {
+        return res.status(404).json({ error: 'Favorite list not found' });
+    }
+
+    const newReview = {
+        username,
+        comment,
+        rating,
+        date: new Date()
+    };
+
+    list.reviews = list.reviews || [];
+    list.reviews.push(newReview);
+
+    res.status(201).json(newReview);
+});
+
 
 
 
