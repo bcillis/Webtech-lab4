@@ -10,7 +10,7 @@
     <!-- Authentication Section (Visible until logged in) -->
     <div id="auth-section">
         <header>
-            <h1>Welcome to Destination Search</h1>
+            <h1>Welcome to Blake's Destination Search Application</h1>
         </header>
         <main>
             <div id="auth-forms">
@@ -81,7 +81,6 @@
         <input type="text" id="searchBar" placeholder="Search by name, region, or country">
         <button id="searchButton">Search</button>
     </div>
-
     <!-- Pagination Controls -->
     <div class="pagination-controls" style="display: none;">
         <select id="resultsPerPage">
@@ -93,26 +92,27 @@
         <button id="previousPage" disabled>Previous</button>
         <button id="nextPage">Next</button>
     </div>
-
     <div class="favorite-lists-section">
         <h2>User Created Lists</h2>
         <ul id="favoritesList"></ul>
-        <input type="text" id="newListName" placeholder="Enter list name" style="display: none;">
-        <button id="createListButton" style="display: none;">Create New List</button>
+        <input type="text" id="newListName" placeholder="Enter list name">
+        <input type="number" id="newListRating" placeholder="Rating (1-5)" min="1" max="5">
+        <input type="text" id="listCreator" placeholder="Enter your username">
+        <textarea id="listDescription" placeholder="Enter a description (optional)"></textarea>
+        <button id="createListButton">Create New List</button>
     </div>
+    
     <select id="sortSelect" style="display: none;">
         <option value="name">Sort by Name</option>
         <option value="region">Sort by Region</option>
         <option value="country">Sort by Country</option>
     </select>
-
     <div class="results-section">
         <h2>Search Results</h2>
         <ul id="results"></ul>
     </div>
     <!-- Main Application Section (Hidden Until Login) -->
     <div id="app-section" style="display: none;">
-
         <main>
             <!-- Admin Login Section -->
         <div id="admin-login-section">
@@ -123,24 +123,17 @@
             <button id="admin-login-button">Login as Admin</button>
             <p id="adminMessage" style="display: none;"></p> 
             <!-- New Show Users Button -->
-            <button id="show-users-button">Show Users</button>
-
+            <button id="showUsersButton">Show Users</button>
     <!-- Container to display user list and actions -->
-        <div id="user-list-container" style="display: none;">
+        <div id="user-list-container">
             <h3>Users List</h3>
-            <ul id="user-list"></ul> <!-- List of users with Grant Admin and Disable buttons -->
+            <ul id="userList"></ul> <!-- List of users with Grant Admin and Disable buttons -->
         </div>
     </div>
-
-            
             <!-- Back to Login button -->
             <button id="backToLoginButton">Back to Login</button>
-            
-
-            
         </main>
     </div>
-
     <script src="lab3.js"></script>
 </body>
 </html>

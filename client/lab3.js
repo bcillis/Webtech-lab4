@@ -17,9 +17,9 @@ document.addEventListener("DOMContentLoaded", function () {
     const adminPasswordField = document.getElementById("admin-password");
     const adminLoginButton = document.getElementById("admin-login-button");
     const userUsernameField = document.getElementById("user-username");
-    const showUsersButton = document.getElementById("show-users-button");
+    const showUsersButton = document.getElementById("showUsersButton");
     const userListContainer = document.getElementById("user-list-container");
-    const userList = document.getElementById("user-list");
+    const userList = document.getElementById("userList");
     
     // Get references to login and registration elements
     const loginEmail = document.getElementById("loginEmail");
@@ -72,14 +72,15 @@ document.addEventListener("DOMContentLoaded", function () {
     });
     });
 
-    document.getElementById('back-to-home').addEventListener('click', () => {
-        document.getElementById('policy-content').style.display = 'none';
-        document.getElementById('auth-section').style.display = 'block'; // Show main content again
-        document.getElementById('app-section').style.display = 'none';  // Hide app section if user is logged out
-    });
+    // Event listener for "Back to Home" button
+document.getElementById('back-to-home').addEventListener('click', () => {
+    // Remove the authToken from localStorage
+    localStorage.removeItem("authToken");
+    showAuthSection();
+});
 // Function to show the policy content
     function showPolicy(policyKey) {
-    // Here, you would fetch the policy content based on the policyKey (e.g., from a file or API)
+    
     let title = '';
     let body = '';
 
@@ -255,11 +256,22 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
-    // Create a new Favorite List
     createListButton.addEventListener("click", async () => {
         const name = newListNameInput.value.trim();
-        if (!name) return;
-
+        const rating = parseInt(document.getElementById("newListRating").value, 10);
+        const creator = document.getElementById("listCreator").value.trim();
+        const description = document.getElementById("listDescription").value.trim();
+    
+        if (!name || !rating || !creator) {
+            alert("List name, rating, and creator username are required!");
+            return;
+        }
+    
+        if (rating < 1 || rating > 5) {
+            alert("Rating must be between 1 and 5.");
+            return;
+        }
+    
         try {
             const response = await fetch(`${apiBaseUrl}/favorites`, {
                 method: "POST",
@@ -267,9 +279,15 @@ document.addEventListener("DOMContentLoaded", function () {
                     "Content-Type": "application/json",
                     "Authorization": `Bearer ${authToken}`,
                 },
-                body: JSON.stringify({ name }),
+                body: JSON.stringify({ name, rating, creator, description }),
             });
-
+    
+            if (!response.ok) {
+                const errorData = await response.json();
+                alert(`Error: ${errorData.error}`);
+                return;
+            }
+    
             const newList = await response.json();
             alert(`Favorite list "${newList.name}" created successfully!`);
             displayFavoriteLists();
@@ -277,6 +295,30 @@ document.addEventListener("DOMContentLoaded", function () {
             console.error("Error creating favorite list:", error);
         }
     });
+    async function deleteList(listId) {
+        if (!confirm("Are you sure you want to delete this list?")) return;
+    
+        try {
+            const response = await fetch(`${apiBaseUrl}/favorites/${listId}`, {
+                method: "DELETE",
+                headers: {
+                    "Authorization": `Bearer ${authToken}`,
+                },
+            });
+    
+            if (!response.ok) {
+                const errorData = await response.json();
+                alert(`Error: ${errorData.error}`);
+                return;
+            }
+    
+            alert("List deleted successfully!");
+            displayFavoriteLists();
+        } catch (error) {
+            console.error("Error deleting list:", error);
+        }
+    }
+
 
     // Add a destination to a selected favorite list
     async function addDestinationToList(listId, destinationId) {
@@ -297,28 +339,60 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // Display all favorite lists
-    async function displayFavoriteLists() {
-        try {
-            const response = await fetch(`${apiBaseUrl}/favorites`, {
-                headers: {
-                    "Authorization": `Bearer ${authToken}`,
-                }
-            });
-            const favoriteLists = await response.json();
-            favoritesList.innerHTML = ""; // Clear previous lists
+    let currentListId = null; // Track the current list being displayed
 
-            favoriteLists.forEach((list) => {
-                const listItem = document.createElement("li");
-                listItem.textContent = list.name;
-                listItem.addEventListener("click", () => displayDestinationsInList(list.id));
-                favoritesList.appendChild(listItem);
-            });
-        } catch (error) {
-            console.error("Error fetching favorite lists:", error);
-        }
+   async function displayFavoriteLists() {
+    try {
+        const response = await fetch(`${apiBaseUrl}/favorites`, {
+            headers: {
+                "Authorization": `Bearer ${authToken}`,
+            },
+        });
+        let favoriteLists = await response.json();
+
+        // Sort lists by lastModified in descending order
+        favoriteLists.sort((a, b) => new Date(b.lastModified) - new Date(a.lastModified));
+
+        // Limit the number of lists based on login status (10 for logged out, 20 for logged in)
+        const maxLists = authToken ? 20 : 10;
+        favoriteLists = favoriteLists.slice(0, maxLists); // Show only the first 'maxLists' lists
+
+        favoritesList.innerHTML = ""; // Clear previous lists
+
+        favoriteLists.forEach((list) => {
+            const listItem = document.createElement("li");
+
+            // Add the number of destinations to the list display
+            const numberOfDestinations = list.destinations ? list.destinations.length : 0;
+
+            listItem.innerHTML = `
+                <strong>${list.name}</strong> 
+                (Rating: ${list.rating}, Created by: ${list.creator})<br>
+                Last Modified: ${new Date(list.lastModified).toLocaleString()}<br>
+                Number of Destinations: ${numberOfDestinations}<br>
+                ${list.description ? `<em>${list.description}</em><br>` : ""}
+            `;
+
+            // Create delete button
+            const deleteButton = document.createElement("button");
+            deleteButton.textContent = "Delete";
+            deleteButton.addEventListener("click", () => deleteList(list.id));
+
+            listItem.appendChild(deleteButton);
+
+            // Add click event for displaying destinations in the list
+            listItem.addEventListener("click", () => displayDestinationsInList(list.id));
+
+            favoritesList.appendChild(listItem);
+        });
+    } catch (error) {
+        console.error("Error fetching favorite lists:", error);
     }
+}
 
+
+
+    
     // Display destinations in a selected favorite list
     async function displayDestinationsInList(listId) {
         try {
@@ -328,11 +402,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
             });
             const listData = await response.json();
-
+    
             resultsList.innerHTML = ""; // Clear previous results
             const sortBy = sortSelect.value; // Get the selected sort option
             const sortedDestinations = sortDestinations(listData.destinations, sortBy);
-
+    
             sortedDestinations.forEach((destination) => {
                 const listItem = document.createElement("li");
                 listItem.innerHTML = `
@@ -564,10 +638,9 @@ adminLoginButton.addEventListener("click", async () => {
         displayMessage('Incorrect admin username or password.', 'error', 'adminMessage');
     }
 });
-// Show Users button event listener
+// Event listener for Show Users button
 showUsersButton.addEventListener("click", async () => {
     try {
-        // Fetch the list of users (can be done by querying the backend)
         const response = await fetch(`${apiBaseUrl}/auth/get-users`, {
             method: "GET",
             headers: {
@@ -577,52 +650,49 @@ showUsersButton.addEventListener("click", async () => {
         });
 
         const data = await response.json();
+        console.log(data);  // Log the data to see the structure
+
         if (response.ok) {
-            // Clear any existing user list items
-            userList.innerHTML = '';
-            // Display users in the list
-            data.users.forEach(user => {
-                const listItem = document.createElement("li");
-                listItem.textContent = user.username;
+            userList.innerHTML = ''; // Clear previous list
 
-                // Add Grant Admin and Disable buttons
-                if (user.isAdmin) {
-                    // Only show action buttons if current user is an admin
-                    const grantAdminButton = document.createElement("button");
-                    grantAdminButton.textContent = "Grant Admin";
-                    grantAdminButton.disabled = true; // Don't allow granting admin rights to an already admin user
-
-                    const disableButton = document.createElement("button");
-                    disableButton.textContent = "Disable";
-                    disableButton.addEventListener("click", () => disableUser(user.username));
-
-                    listItem.appendChild(grantAdminButton);
-                    listItem.appendChild(disableButton);
-                } else {
+            // Ensure data.users exists
+            if (data.users && Array.isArray(data.users)) {
+                data.users.forEach(user => {
+                    const listItem = document.createElement("li");
+                    listItem.textContent = user.username;
+            
+                    // Add action buttons
                     const grantAdminButton = document.createElement("button");
                     grantAdminButton.textContent = "Grant Admin";
                     grantAdminButton.addEventListener("click", () => grantAdmin(user.username));
-
+            
                     const disableButton = document.createElement("button");
                     disableButton.textContent = "Disable";
                     disableButton.addEventListener("click", () => disableUser(user.username));
-
+            
+                    const enableButton = document.createElement("button");
+                    enableButton.textContent = "Enable";
+                    enableButton.addEventListener("click", () => enableUser(user.username));
+            
+                    // Append buttons to list item
                     listItem.appendChild(grantAdminButton);
                     listItem.appendChild(disableButton);
-                }
-
-                userList.appendChild(listItem);
-            });
-
-            userListContainer.style.display = 'block'; // Show the user list
+                    listItem.appendChild(enableButton);
+            
+                    // Append list item to userList
+                    userList.appendChild(listItem);
+                });
+            } else {
+                console.error("No users found in response.");
+            }
         } else {
-            displayMessage(data.error || 'Error fetching users. Please try again later.', 'error', 'adminMessage');
+            console.error("Error fetching users:", data.error);
         }
     } catch (error) {
         console.error("Error fetching users:", error);
-        displayMessage('Error fetching users. Please try again later.', 'error', 'adminMessage');
     }
 });
+
 // Function to grant admin rights
 async function grantAdmin(username) {
     try {
@@ -668,6 +738,29 @@ async function disableUser(username) {
     } catch (error) {
         console.error("Error disabling user:", error);
         displayMessage('Error disabling user. Please try again later.', 'error', 'adminMessage');
+    }
+}
+// Function to disable a user
+async function enableUser(username) {
+    try {
+        const response = await fetch(`${apiBaseUrl}/auth/enable-user`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${authToken}` // assuming the admin is logged in
+            },
+            body: JSON.stringify({ username }) // Send the username to disable
+        });
+
+        const data = await response.json();
+        if (response.ok) {
+            displayMessage('User Enabled successfully!', 'success', 'adminMessage');
+        } else {
+            displayMessage(data.error || 'Failed to enable user. User not found.', 'error', 'adminMessage');
+        }
+    } catch (error) {
+        console.error("Error enabling user:", error);
+        displayMessage('Error enabling user. Please try again later.', 'error', 'adminMessage');
     }
 }
 

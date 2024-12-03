@@ -517,26 +517,52 @@ let favoriteLists = [];
 
 // Create a new favorite list
 app.post('/favorites', (req, res) => {
-    const { name } = req.body;
-    if (!name) {
-        return res.status(400).json({ error: 'List name is required' });
+    const { name, rating, creator, description } = req.body;
+
+    if (!name || !rating || !creator) {
+        return res.status(400).json({ error: 'List name, rating, and creator username are required' });
+    }
+
+    if (rating < 1 || rating > 5) {
+        return res.status(400).json({ error: 'Rating must be between 1 and 5' });
+    }
+
+    if (favoriteLists.some(list => list.name === name)) {
+        return res.status(400).json({ error: 'List name must be unique' });
     }
 
     const newList = {
         id: favoriteLists.length + 1,
-        name: name,
-        destinations: [] // initially empty
+        name,
+        rating,
+        creator,
+        description: description || '',
+        destinations: [], // initially empty
+        lastModified: new Date(),
     };
     favoriteLists.push(newList);
     res.status(201).json(newList);
+});
+
+// Delete a favorite list
+app.delete('/favorites/:id', (req, res) => {
+    const { id } = req.params;
+    const listIndex = favoriteLists.findIndex(list => list.id === parseInt(id));
+
+    if (listIndex === -1) {
+        return res.status(404).json({ error: 'List not found' });
+    }
+
+    favoriteLists.splice(listIndex, 1);
+    res.status(200).json({ message: 'List deleted successfully' });
 });
 
 // Add a destination to a favorite list
 app.post('/favorites/:listId/destinations', (req, res) => {
     const listId = parseInt(req.params.listId);
     const { destinationId } = req.body;
-
     const list = favoriteLists.find((list) => list.id === listId);
+    
     if (!list) {
         return res.status(404).json({ error: 'Favorite list not found' });
     }
@@ -547,6 +573,7 @@ app.post('/favorites/:listId/destinations', (req, res) => {
     }
 
     list.destinations.push(destinationId);
+    list.lastModified = new Date();
     res.status(201).json(list);
 });
 
@@ -634,6 +661,32 @@ app.post('/auth/disable-user', async (req, res) => {
 
         // Disable the user
         user.disabled = true;
+        await user.save();
+
+        res.status(200).json({ message: 'User disabled successfully' });
+    } catch (error) {
+        console.error("Error disabling user:", error);
+        res.status(500).json({ error: 'Error disabling user' });
+    }
+});
+// Disable a user
+app.post('/auth/enable-user', async (req, res) => {
+    const { username } = req.body;
+
+    if (!username) {
+        return res.status(400).json({ error: 'Username is required' });
+    }
+
+    try {
+        // Find the user by username
+        const user = await User.findOne({ username });
+
+        if (!user) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+
+        // Disable the user
+        user.disabled = false;
         await user.save();
 
         res.status(200).json({ message: 'User disabled successfully' });
