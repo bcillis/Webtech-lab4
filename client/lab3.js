@@ -339,9 +339,10 @@ document.getElementById('back-to-home').addEventListener('click', () => {
         }
     }
 
-    let currentListId = null; // Track the current list being displayed
+    let currentDisplayedListId = null;  // Variable to track the currently displayed list
 
-   async function displayFavoriteLists() {
+// Function to display the favorite lists
+async function displayFavoriteLists() {
     try {
         const response = await fetch(`${apiBaseUrl}/favorites`, {
             headers: {
@@ -380,13 +381,52 @@ document.getElementById('back-to-home').addEventListener('click', () => {
 
             listItem.appendChild(deleteButton);
 
-            // Add click event for displaying destinations in the list
-            listItem.addEventListener("click", () => displayDestinationsInList(list.id));
+            // Add click event for toggling destinations in the list
+            listItem.addEventListener("click", () => toggleDestinations(list.id));
 
             favoritesList.appendChild(listItem);
         });
     } catch (error) {
         console.error("Error fetching favorite lists:", error);
+    }
+}
+
+// Function to toggle the display of destinations in a selected favorite list
+async function toggleDestinations(listId) {
+    if (currentDisplayedListId === listId) {
+        // If the same list is clicked, clear the destinations
+        resultsList.innerHTML = ""; // Clear the displayed destinations
+        currentDisplayedListId = null; // Reset the current displayed list
+    } else {
+        // Otherwise, display the destinations for the new list
+        currentDisplayedListId = listId; // Set the new list as the current displayed list
+        
+        try {
+            const response = await fetch(`${apiBaseUrl}/favorites/${listId}`, {
+                headers: {
+                    "Authorization": `Bearer ${authToken}`,
+                }
+            });
+            const listData = await response.json();
+
+            resultsList.innerHTML = ""; // Clear previous results
+            const sortBy = sortSelect.value; // Get the selected sort option
+            const sortedDestinations = sortDestinations(listData.destinations, sortBy);
+
+            sortedDestinations.forEach((destination) => {
+                const listItem = document.createElement("li");
+                listItem.innerHTML = `
+                    <strong>${destination.Destination}</strong><br>
+                    Region: ${destination.Region || "N/A"}<br>
+                    Country: ${destination.Country || "N/A"}<br>
+                    Latitude: ${destination.Latitude || "N/A"}, Longitude: ${destination.Longitude || "N/A"}<br>
+                    Description: ${destination.Description || "N/A"}
+                `;
+                resultsList.appendChild(listItem);
+            });
+        } catch (error) {
+            console.error("Error fetching favorite list destinations:", error);
+        }
     }
 }
 
