@@ -261,12 +261,15 @@ document.getElementById('back-to-home').addEventListener('click', () => {
         const rating = parseInt(document.getElementById("newListRating").value, 10);
         const creator = document.getElementById("listCreator").value.trim();
         const description = document.getElementById("listDescription").value.trim();
+        const privacy = document.getElementById("listPrivacy").value; // Get the selected privacy value (public or private)
     
-        if (!name || !rating || !creator) {
-            alert("List name, rating, and creator username are required!");
+        // Validate the required fields
+        if (!name || !rating || !creator || !privacy) {
+            alert("List name, rating, creator username, and privacy are required!");
             return;
         }
     
+        // Validate the rating value
         if (rating < 1 || rating > 5) {
             alert("Rating must be between 1 and 5.");
             return;
@@ -279,7 +282,13 @@ document.getElementById('back-to-home').addEventListener('click', () => {
                     "Content-Type": "application/json",
                     "Authorization": `Bearer ${authToken}`,
                 },
-                body: JSON.stringify({ name, rating, creator, description }),
+                body: JSON.stringify({
+                    name,
+                    rating,
+                    creator,
+                    description,
+                    privacy,  // Include the privacy setting in the request
+                }),
             });
     
             if (!response.ok) {
@@ -290,11 +299,12 @@ document.getElementById('back-to-home').addEventListener('click', () => {
     
             const newList = await response.json();
             alert(`Favorite list "${newList.name}" created successfully!`);
-            displayFavoriteLists();
+            displayFavoriteLists();  // Refresh the displayed lists
         } catch (error) {
             console.error("Error creating favorite list:", error);
         }
     });
+    
     async function deleteList(listId) {
         if (!confirm("Are you sure you want to delete this list?")) return;
     
@@ -381,8 +391,8 @@ async function displayFavoriteLists() {
 
             listItem.appendChild(deleteButton);
 
-            // Add click event for toggling destinations in the list
-            listItem.addEventListener("click", () => toggleDestinations(list.id));
+            // Add click event for displaying destinations in the list
+            listItem.addEventListener("click", () => displayDestinationsInList(list.id));
 
             favoritesList.appendChild(listItem);
         });
@@ -390,6 +400,8 @@ async function displayFavoriteLists() {
         console.error("Error fetching favorite lists:", error);
     }
 }
+
+
 
 // Function to toggle the display of destinations in a selected favorite list
 async function toggleDestinations(listId) {
@@ -433,35 +445,57 @@ async function toggleDestinations(listId) {
 
 
     
-    // Display destinations in a selected favorite list
-    async function displayDestinationsInList(listId) {
-        try {
-            const response = await fetch(`${apiBaseUrl}/favorites/${listId}`, {
-                headers: {
-                    "Authorization": `Bearer ${authToken}`,
-                }
+async function displayDestinationsInList(listId) {
+    try {
+        const response = await fetch(`${apiBaseUrl}/favorites/${listId}`, {
+            headers: {
+                "Authorization": `Bearer ${authToken}`,
+            }
+        });
+        const listData = await response.json();
+
+        resultsList.innerHTML = ""; // Clear previous results
+        const sortBy = sortSelect.value; // Get the selected sort option
+        const sortedDestinations = sortDestinations(listData.destinations, sortBy);
+
+        // Loop through destinations and create a similar display to search results
+        sortedDestinations.forEach((destination) => {
+            const listItem = document.createElement("li");
+            listItem.classList.add("result-item");
+
+            // Create the initially visible summary (destination and country)
+            const summary = document.createElement("div");
+            summary.classList.add("result-summary");
+            summary.innerHTML = `
+                <strong>${destination.Destination}</strong><br>
+                Country: ${destination.Country || "N/A"}
+            `;
+            listItem.appendChild(summary);
+
+            // Create the expandable details (initially hidden)
+            const details = document.createElement("div");
+            details.classList.add("result-details");
+            details.style.display = "none";  // Initially hidden
+            details.innerHTML = `
+                <p><strong>Region:</strong> ${destination.Region || "N/A"}</p>
+                <p><strong>Latitude:</strong> ${destination.Latitude || "N/A"}, Longitude: ${destination.Longitude || "N/A"}</p>
+                <p><strong>Description:</strong> ${destination.Description || "N/A"}</p>
+            `;
+            listItem.appendChild(details);
+
+            // Add click event to toggle the visibility of the details
+            summary.addEventListener("click", () => {
+                details.style.display = details.style.display === "none" ? "block" : "none";
             });
-            const listData = await response.json();
-    
-            resultsList.innerHTML = ""; // Clear previous results
-            const sortBy = sortSelect.value; // Get the selected sort option
-            const sortedDestinations = sortDestinations(listData.destinations, sortBy);
-    
-            sortedDestinations.forEach((destination) => {
-                const listItem = document.createElement("li");
-                listItem.innerHTML = `
-                    <strong>${destination.Destination}</strong><br>
-                    Region: ${destination.Region || "N/A"}<br>
-                    Country: ${destination.Country || "N/A"}<br>
-                    Latitude: ${destination.Latitude || "N/A"}, Longitude: ${destination.Longitude || "N/A"}<br>
-                    Description: ${destination.Description || "N/A"}
-                `;
-                resultsList.appendChild(listItem);
-            });
-        } catch (error) {
-            console.error("Error fetching favorite list destinations:", error);
-        }
+
+            // Append the list item to the results list
+            resultsList.appendChild(listItem);
+        });
+    } catch (error) {
+        console.error("Error fetching favorite list destinations:", error);
     }
+}
+
 
     // Event listener for adding destination to favorite list
     resultsList.addEventListener("click", (event) => {

@@ -95,12 +95,45 @@
     <div class="favorite-lists-section">
         <h2>User Created Lists</h2>
         <ul id="favoritesList"></ul>
-        <input type="text" id="newListName" placeholder="Enter list name">
-        <input type="number" id="newListRating" placeholder="Rating (1-5)" min="1" max="5">
-        <input type="text" id="listCreator" placeholder="Enter your username">
+    
+        <!-- List Name Input -->
+        <input type="text" id="newListName" placeholder="Enter list name" required>
+    
+        <!-- Rating Input -->
+        <input type="number" id="newListRating" placeholder="Rating (1-5)" min="1" max="5" required>
+    
+        <!-- Username Input -->
+        <input type="text" id="listCreator" placeholder="Enter your username" required>
+    
+        <!-- Description Textarea -->
         <textarea id="listDescription" placeholder="Enter a description (optional)"></textarea>
+    
+        <!-- Privacy Selection (Public or Private) -->
+        <div>
+            <label for="listPrivacy">Privacy: </label>
+            <select id="listPrivacy">
+                <option value="private">Private</option>
+                <option value="public">Public</option>
+            </select>
+        </div>
+    
+        <!-- Create List Button -->
         <button id="createListButton">Create New List</button>
+        <!-- Review Form (initially hidden, shown when a list is selected) -->
+    <div id="reviewFormSection">
+        <h3>Submit Your Review</h3>
+        <input type="text" id="reviewUsername" placeholder="Your username">
+        <input type="number" id="reviewRating" placeholder="Rating (1-5)" min="1" max="5">
+        <textarea id="reviewComment" placeholder="Enter your comment"></textarea>
+        <button id="submitReviewButton">Submit Review</button>
     </div>
+
+    <!-- Reviews Display Section -->
+    <div id="reviewsSection" style="display:none;">
+        <h3>Reviews</h3>
+        <ul id="reviewsList"></ul>
+    </div>
+    
     
     <select id="sortSelect" style="display: none;">
         <option value="name">Sort by Name</option>

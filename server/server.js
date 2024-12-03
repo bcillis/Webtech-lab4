@@ -517,32 +517,47 @@ let favoriteLists = [];
 
 // Create a new favorite list
 app.post('/favorites', (req, res) => {
-    const { name, rating, creator, description } = req.body;
+    const { name, rating, creator, description, privacy } = req.body;
 
-    if (!name || !rating || !creator) {
-        return res.status(400).json({ error: 'List name, rating, and creator username are required' });
+    // Ensure the required fields are provided
+    if (!name || !rating || !creator || !privacy) {
+        return res.status(400).json({ error: 'List name, rating, creator username, and privacy are required' });
     }
 
+    // Validate the rating
     if (rating < 1 || rating > 5) {
         return res.status(400).json({ error: 'Rating must be between 1 and 5' });
     }
 
+    // Check if the list name is unique
     if (favoriteLists.some(list => list.name === name)) {
         return res.status(400).json({ error: 'List name must be unique' });
     }
 
+    // Validate the privacy field
+    if (privacy !== 'public' && privacy !== 'private') {
+        return res.status(400).json({ error: 'Privacy must be either "public" or "private"' });
+    }
+
+    // Create the new favorite list
     const newList = {
         id: favoriteLists.length + 1,
         name,
         rating,
         creator,
         description: description || '',
+        privacy,  // Store the privacy field
         destinations: [], // initially empty
         lastModified: new Date(),
     };
+
+    // Add the new list to the favorite lists array
     favoriteLists.push(newList);
+
+    // Respond with the created list
     res.status(201).json(newList);
 });
+
 
 // Delete a favorite list
 app.delete('/favorites/:id', (req, res) => {
